@@ -1,0 +1,282 @@
+C51 COMPILER V9.60.7.0   ADC                                                               06/03/2026 09:24:48 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE ADC
+OBJECT MODULE PLACED IN ..\hex\adc.obj
+COMPILER INVOKED BY: C:\Users\Administrator\AppData\Local\Keil_v5\C51\BIN\C51.EXE ..\modular\adc.c ROM(COMPACT) OPTIMIZE
+                    -(8,SPEED) BROWSE INCDIR(..\inc) DEBUG OBJECTEXTEND PRINT(..\hex\adc.lst) TABS(2) OBJECT(..\hex\adc.obj)
+
+line level    source
+
+   1          #include "adc.h"
+   2          #include "hw.h"
+   3          #include "globals.h"
+   4          #include "config.h"
+   5          #include "control.h"
+   6          
+   7          /*
+   8           * adc.c
+   9           * ADC 初始化与采样处理模块
+  10           * 负责多个通道的数据采集、滤波、以及焊接状态机驱动
+  11           */
+  12          
+  13          void adc_init()
+  14          {
+  15   1          /* ADC 采样配置 */
+  16   1          ADCFG2 = 0x00;
+  17   1          ADTRG = 0x30;
+  18   1          ADCFG = 0xAE;
+  19   1          ADCON = 0x39;
+  20   1          EIE1 |= 0x80;
+  21   1          ADGO = 1;
+  22   1      }
+  23          
+  24          /*
+  25           * adc_isr: ADC 转换完成中断服务程序
+  26           * - 累计 SAMPLING 次采样，实现去抖滤波
+  27           * - 自动切换 ADC 通道进行电压、电流、温度等测量
+  28           * - 根据当前工作状态执行 TIG/MMA 过程控制
+  29           */
+  30          void adc_isr() interrupt 13
+  31          {
+  32   1          #define SAMPLING 63
+  33   1          static unsigned char idata count1, count2;
+  34   1          static unsigned char idata Pointer = 0;
+  35   1          static unsigned long xdata Data_sum = 0x0000;
+  36   1          unsigned int Temp;
+  37   1          static unsigned char idata x;
+  38   1      
+  39   1          if(ADIF) ADIF = 0;
+  40   1      
+  41   1          Temp = ADRH;
+  42   1          Temp = Temp << 8;
+  43   1          Temp |= ADRL;
+  44   1          Data_sum += Temp;
+  45   1      
+  46   1          if(Pointer++ >= SAMPLING)
+  47   1          {
+  48   2              Temp = ADCON & 0xF0;
+  49   2              ADCON &= 0x0F;
+  50   2      
+  51   2              switch(Temp)
+  52   2              {
+  53   3                  case 0xB0:
+  54   3                      /* 输出电压采样阶段 */
+C51 COMPILER V9.60.7.0   ADC                                                               06/03/2026 09:24:48 PAGE 2   
+
+  55   3                      Voltage = (Data_sum >> 6);
+  56   3                      if(x == 0) { ADCON |= 0x30; x = 1; }
+  57   3                      else if(x == 1) { ADCON |= 0x60; x = 2; }
+  58   3                      else if(x == 2) { ADCON |= 0xC0; x = 0; }
+  59   3      
+  60   3                      /* 根据当前状态驱动焊机工作流程 */
+  61   3                      switch(State)
+  62   3                      {
+  63   4                          case 6:
+  64   4                              Q1B = 0;
+  65   4                              _Current = ARC_PREP_CURRENT;
+  66   4                              _ArcSet = 0;
+  67   4                              _Thrust = 0;
+  68   4                              if(Voltage < VOLTAGE_UNDER_THRESHOLD)
+  69   4                              {
+  70   5                                  Sticking = 0;
+  71   5                                  Time = 3;
+  72   5                                  State++;
+  73   5                              }
+  74   4                              if((Standby == 0) && (STANDBY_PROTECTION_ENABLE == 1)) { Standby = STANDBY_TIMEOUT
+             -_S; }
+  75   4                              else if((Standby == 1) && (STANDBY_PROTECTION_ENABLE == 1)) { State = 30; }
+  76   4                              if(!TigEN) State = 1;
+  77   4                              break;
+  78   4      
+  79   4                          case 7:
+  80   4                              _Current = ARC_PREP_CURRENT;
+  81   4                              if(Voltage > VOLTAGE_UNDER_THRESHOLD + 250)
+  82   4                              {
+  83   5                                  if(Time == 0)
+  84   5                                  {
+  85   6                                      _Current = ARC_START_CURRENT;
+  86   6                                      State++;
+  87   6                                      Time = 60;
+  88   6                                  }
+  89   5                              }
+  90   4                              else
+  91   4                              {
+  92   5                                  if(Sticking == 0) Sticking = TIG_ARC_PROTECT_MS;
+  93   5                                  else if(Sticking == 1) State = 50;
+  94   5                              }
+  95   4                              break;
+  96   4      
+  97   4                          case 8:
+  98   4                              _Current = ARC_START_CURRENT;
+  99   4                              Sticking = 0;
+ 100   4                              if(Time == 0)
+ 101   4                              {
+ 102   5                                  _Current = Current;
+ 103   5                                  State++;
+ 104   5                                  count1 = 0;
+ 105   5                                  count2 = 0;
+ 106   5                              }
+ 107   4                              else if((Voltage < VOLTAGE_UNDER_THRESHOLD) || (Voltage > VOLTAGE_OVER_THRESHOLD))
+             - State = 6;
+ 108   4                              break;
+ 109   4      
+ 110   4                          case 9:
+ 111   4                              Q1B = 0;
+ 112   4                              _Current = Current;
+ 113   4                              if(Voltage < VOLT_PROTECT_THRESHOLD)
+ 114   4                              {
+C51 COMPILER V9.60.7.0   ADC                                                               06/03/2026 09:24:48 PAGE 3   
+
+ 115   5                                  if(Sticking == 0) Sticking = TIG_ARC_PROTECT_MS;
+ 116   5                                  else if(Sticking == 1) State = 50;
+ 117   5                              }
+ 118   4                              else
+ 119   4                              {
+ 120   5                                  if(Voltage > VOLTAGE_OVER_THRESHOLD) { ++count1; } else { Sticking = 0; count1
+             - = 0; }
+ 121   5                                  if(Voltage < VOLTAGE_UNDER_THRESHOLD) { ++count2; } else { Sticking = 0; count
+             -2 = 0; }
+ 122   5                                  if((count1 > 3) || (count2 > 3)) { State++; Time = 20; }
+ 123   5                              }
+ 124   4                              if(StartingUp == 0) { kaiji++; StartingUp = 1; TimeSave = 255; }
+ 125   4                              Standby = 0;
+ 126   4                              break;
+ 127   4      
+ 128   4                          case 10:
+ 129   4                              Q1B = 1;
+ 130   4                              if(Time == 0) State = 6;
+ 131   4                              break;
+ 132   4      
+ 133   4                          case 1:
+ 134   4                              PWMD0 = 255;
+ 135   4                              Standby = 0;
+ 136   4                              Sticking = 0;
+ 137   4                              if(TigEN) State = 6;
+ 138   4                              else State = 2;
+ 139   4                              break;
+ 140   4      
+ 141   4                          case 2:
+ 142   4                              Q1B = 1;
+ 143   4                              _Current = Current;
+ 144   4                              if((VrdEN == 0) || (Voltage < VRD_ACTIVATE_THRESHOLD))
+ 145   4                              {
+ 146   5                                  Q1B = 0;
+ 147   5                                  Arcing = ARC_HOLD_MS;
+ 148   5                                  _ArcSet = ArcSet;
+ 149   5                                  Time = 75;
+ 150   5                                  VrdTime = 0;
+ 151   5                                  Sticking = 0;
+ 152   5                                  State++;
+ 153   5                              }
+ 154   4                              if((Standby == 0) && (STANDBY_PROTECTION_ENABLE == 1)) Standby = STANDBY_TIMEOUT_S
+             -;
+ 155   4                              else if((Standby == 1) && (STANDBY_PROTECTION_ENABLE == 1)) State = 30;
+ 156   4                              if(TigEN) State = 1;
+ 157   4                              else if(OFF_ON == 0) State = 31;
+ 158   4                              break;
+ 159   4      
+ 160   4                          case 3:
+ 161   4                              if(Time == 0) State++;
+ 162   4                              break;
+ 163   4      
+ 164   4                          case 4:
+ 165   4                              Q1B = 0;
+ 166   4                              _Current = Current;
+ 167   4                              if(Arcing == 0) { _ArcSet = 0; Arcing = 0; }
+ 168   4                              if(Voltage > VOLT_RUN_HIGH_THRESHOLD)
+ 169   4                              {
+ 170   5                                  Arcing = ARC_HOLD_MS;
+ 171   5                                  _ArcSet = ArcSet;
+ 172   5                                  _Thrust = 0;
+ 173   5                                  Sticking = 0;
+C51 COMPILER V9.60.7.0   ADC                                                               06/03/2026 09:24:48 PAGE 4   
+
+ 174   5                                  if((VrdTime == 0) && (VrdEN == 1)) { VrdTime = VRD_COOLDOWN_MS; }
+ 175   5                                  else if((VrdTime == 1) && (VrdEN == 1)) { State = 2; }
+ 176   5                                  if((Standby == 0) && (STANDBY_PROTECTION_ENABLE == 1)) { Standby = STANDBY_TIM
+             -EOUT_S; }
+ 177   5                                  else if((Standby == 1) && (STANDBY_PROTECTION_ENABLE == 1)) { State = 30; }
+ 178   5                                  if(TigEN) State = 1;
+ 179   5                                  else if(OFF_ON == 0) State = 31;
+ 180   5                              }
+ 181   4                              else if(Voltage < VOLT_PROTECT_THRESHOLD)
+ 182   4                              {
+ 183   5                                  if(Sticking == 0) Sticking = UNDERVOLTAGE_HOLD_MS;
+ 184   5                                  if(Sticking == 1) State = 50;
+ 185   5                                  VrdTime = 0;
+ 186   5                                  Standby = 0;
+ 187   5                              }
+ 188   4                              else if(Voltage < VOLT_RUN_LOW_THRESHOLD)
+ 189   4                              {
+ 190   5                                  _Thrust = Thrust + 1;
+ 191   5                                  Sticking = 0;
+ 192   5                                  VrdTime = 0;
+ 193   5                                  Standby = 0;
+ 194   5                              }
+ 195   4                              else if(Voltage > VOLT_RUN_MED_THRESHOLD)
+ 196   4                              {
+ 197   5                                  _Thrust = 0;
+ 198   5                                  Sticking = 0;
+ 199   5                                  VrdTime = 0;
+ 200   5                                  Standby = 0;
+ 201   5                              }
+ 202   4                              else
+ 203   4                              {
+ 204   5                                  if(StartingUp == 0) { kaiji++; StartingUp = 1; TimeSave = 255; }
+ 205   5                                  Sticking = 0;
+ 206   5                                  VrdTime = 0;
+ 207   5                                  Standby = 0;
+ 208   5                              }
+ 209   4                              break;
+ 210   4                      }
+ 211   3                      break;
+ 212   3      
+ 213   3                  case 0x30:
+ 214   3                      /* 输入电源电压采样 (110V/220V 判别) */
+ 215   3                      Imean = (Data_sum >> 6);
+ 216   3                      if(Imean > AC_VOLTAGE_MAX_THRESHOLD) { Change = 1; }
+ 217   3                      if(Imean < AC_VOLTAGE_MIN_THRESHOLD) { Change = 0; }
+ 218   3                      ADCON = (ADCON & 0x0F) | 0xB0;
+ 219   3                      break;
+ 220   3      
+ 221   3                  case 0x60:
+ 222   3                      /* 内部电源电压采样 */
+ 223   3                      Power = (Data_sum >> 10);
+ 224   3                      ADCON = (ADCON & 0x0F) | 0xB0;
+ 225   3                      break;
+ 226   3      
+ 227   3                  case 0xC0:
+ 228   3                  default:
+ 229   3                      /* 温度传感器采样与温度换算 */
+ 230   3                      if(Data_sum > TEMP_SENSOR_ADC_HIGH) { TEMPE = 188; }
+ 231   3                      else if(Data_sum > 200000) { TEMPE = 0; }
+ 232   3                      else if(Data_sum < TEMP_SENSOR_ADC_LOW) { TEMPE = 187; }
+ 233   3                      else { TEMPE = (200000 - Data_sum) >> 10; }
+ 234   3                      ADCON = (ADCON & 0x0F) | 0xB0;
+C51 COMPILER V9.60.7.0   ADC                                                               06/03/2026 09:24:48 PAGE 5   
+
+ 235   3                      break;
+ 236   3              }
+ 237   2      
+ 238   2              Pointer = 0;
+ 239   2              Data_sum = 0x0000;
+ 240   2          }
+ 241   1          ADGO = 1;
+ 242   1          ADEN = 1;
+ 243   1          ADFM = 1;
+ 244   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =   1328    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =      4    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----       2
+   IDATA SIZE       =      4    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

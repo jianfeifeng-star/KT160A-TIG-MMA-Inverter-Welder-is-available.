@@ -1,0 +1,179 @@
+C51 COMPILER V9.60.7.0   EEPROM                                                            06/03/2026 09:24:48 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE EEPROM
+OBJECT MODULE PLACED IN ..\hex\eeprom.obj
+COMPILER INVOKED BY: C:\Users\Administrator\AppData\Local\Keil_v5\C51\BIN\C51.EXE ..\modular\eeprom.c ROM(COMPACT) OPTIM
+                    -IZE(8,SPEED) BROWSE INCDIR(..\inc) DEBUG OBJECTEXTEND PRINT(..\hex\eeprom.lst) TABS(2) OBJECT(..\hex\eeprom.obj)
+
+line level    source
+
+   1          #include "eeprom.h"
+   2          #include "globals.h"
+   3          #include "config.h"
+   4          #include "../inc/Rb57F095A.h"
+   5          #include "hw.h"
+   6          
+   7          /*
+   8           * eeprom.c
+   9           * EEPROM 参数存储模块
+  10           * 负责从 EEPROM 读取保存的配置参数，并在运行时写回改变的参数
+  11           */
+  12          
+  13          /*
+  14           * load_parameters: 从 EEPROM 读取关键参数
+  15           * - Current、Thrust、ArcSet、VrdEN、TigEN、kaiji
+  16           * - 读取时做范围验证，防止异常 EEPROM 数据影响运行
+  17           */
+  18          void load_parameters(void)
+  19          {
+  20   1          EEADR = 11;
+  21   1          EECON = 0x80;
+  22   1          EECMD = 0x01;
+  23   1          Temp6 = EEDAT;
+  24   1          Temp6 = Temp6 << 8;
+  25   1          EEADR = 10;
+  26   1          EECON = 0x80;
+  27   1          EECMD = 0x01;
+  28   1          Temp6 |= EEDAT;
+  29   1      
+  30   1          EEADR = 9;
+  31   1          EECON = 0x80;
+  32   1          EECMD = 0x01;
+  33   1          Temp5 = EEDAT;
+  34   1      
+  35   1          EEADR = 8;
+  36   1          EECON = 0x80;
+  37   1          EECMD = 0x01;
+  38   1          Temp4 = EEDAT;
+  39   1      
+  40   1          EEADR = 7;
+  41   1          EECON = 0x80;
+  42   1          EECMD = 0x01;
+  43   1          Temp3 = EEDAT;
+  44   1          Temp3 = Temp3 << 8;
+  45   1          EEADR = 6;
+  46   1          EECON = 0x80;
+  47   1          EECMD = 0x01;
+  48   1          Temp3 |= EEDAT;
+  49   1      
+  50   1          EEADR = 5;
+  51   1          EECON = 0x80;
+  52   1          EECMD = 0x01;
+  53   1          Temp2 = EEDAT;
+  54   1          Temp2 = Temp2 << 8;
+C51 COMPILER V9.60.7.0   EEPROM                                                            06/03/2026 09:24:48 PAGE 2   
+
+  55   1          EEADR = 4;
+  56   1          EECON = 0x80;
+  57   1          EECMD = 0x01;
+  58   1          Temp2 |= EEDAT;
+  59   1      
+  60   1          EEADR = 3;
+  61   1          EECON = 0x80;
+  62   1          EECMD = 0x01;
+  63   1          Temp1 = EEDAT;
+  64   1          Temp1 = Temp1 << 8;
+  65   1          EEADR = 2;
+  66   1          EECON = 0x80;
+  67   1          EECMD = 0x01;
+  68   1          Temp1 |= EEDAT;
+  69   1      
+  70   1          if(Change)
+  71   1          {
+  72   2              if((Temp1 > CURRENT_MAX_220V) || (Temp1 < CURRENT_MIN)) { Current = CURRENT_MIN; }
+  73   2              else { Current = Temp1; }
+  74   2          }
+  75   1          else
+  76   1          {
+  77   2              if((Temp1 > CURRENT_MAX_110V) || (Temp1 < CURRENT_MIN)) { Current = CURRENT_MIN; }
+  78   2              else { Current = Temp1; }
+  79   2          }
+  80   1          if(Temp2 > MAXFOC) { Thrust = 0; }
+  81   1          else Thrust = Temp2;
+  82   1          if(Temp3 > MAXHOT) { ArcSet = 0; }
+  83   1          else ArcSet = Temp3;
+  84   1          if(Temp4) { VrdEN = 1; Temp4 = 1; }
+  85   1          else { VrdEN = 0; }
+  86   1          if(VRD_MODE == 1) VrdEN = 1;
+  87   1          if((VRD_MODE == 2) || (VRD_MODE == 3)) VrdEN = 0;
+  88   1          #if (TIG_ENABLE == 1)
+  89   1              if(Temp5) { TigEN = 1; Temp5 = 1; }
+  90   1              else { TigEN = 0; }
+  91   1          #else
+                      TigEN = 0;
+                  #endif
+  94   1          kaiji = Temp6;
+  95   1      }
+  96          
+  97          static void write_eeprom_byte(unsigned char addr, unsigned char value)
+  98          {
+  99   1          /* 写一个字节到 EEPROM 指定地址 */
+ 100   1          EEADR = addr;
+ 101   1          EEDAT = value;
+ 102   1          EECON = 0x80;
+ 103   1          EECMD = 0x02;
+ 104   1      }
+ 105          
+ 106          /*
+ 107           * save_parameters: 将发生变化的设置参数写入 EEPROM
+ 108           * - 仅在参数值改变时写入，减少 EEPROM 擦写次数
+ 109           * - 保存 Current、Thrust、ArcSet、VrdEN、TigEN、kaiji
+ 110           */
+ 111          void save_parameters(void)
+ 112          {
+ 113   1          if(Current != Temp1)
+ 114   1          {
+ 115   2              Temp1 = Current;
+ 116   2              write_eeprom_byte(2, (unsigned char)Temp1);
+C51 COMPILER V9.60.7.0   EEPROM                                                            06/03/2026 09:24:48 PAGE 3   
+
+ 117   2              Temp1 = Temp1 >> 8;
+ 118   2              write_eeprom_byte(3, (unsigned char)Temp1);
+ 119   2          }
+ 120   1          if(Thrust != Temp2)
+ 121   1          {
+ 122   2              Temp2 = Thrust;
+ 123   2              write_eeprom_byte(4, (unsigned char)Temp2);
+ 124   2              Temp2 = Temp2 >> 8;
+ 125   2              write_eeprom_byte(5, (unsigned char)Temp2);
+ 126   2          }
+ 127   1          if(ArcSet != Temp3)
+ 128   1          {
+ 129   2              Temp3 = ArcSet;
+ 130   2              write_eeprom_byte(6, (unsigned char)Temp3);
+ 131   2              Temp3 = Temp3 >> 8;
+ 132   2              write_eeprom_byte(7, (unsigned char)Temp3);
+ 133   2          }
+ 134   1          if(VrdEN != Temp4)
+ 135   1          {
+ 136   2              Temp4 = VrdEN;
+ 137   2              write_eeprom_byte(8, (unsigned char)Temp4);
+ 138   2          }
+ 139   1          if(TigEN != Temp5)
+ 140   1          {
+ 141   2              Temp5 = TigEN;
+ 142   2              write_eeprom_byte(9, (unsigned char)Temp5);
+ 143   2          }
+ 144   1          if(kaiji != Temp6)
+ 145   1          {
+ 146   2              Temp6 = kaiji;
+ 147   2              write_eeprom_byte(10, (unsigned char)Temp6);
+ 148   2              Temp6 = Temp6 >> 8;
+ 149   2              write_eeprom_byte(11, (unsigned char)Temp6);
+ 150   2          }
+ 151   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    517    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

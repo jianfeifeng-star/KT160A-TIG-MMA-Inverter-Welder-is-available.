@@ -1,0 +1,111 @@
+C51 COMPILER V9.60.7.0   GLOBALS                                                           06/03/2026 09:24:48 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE GLOBALS
+OBJECT MODULE PLACED IN ..\hex\globals.obj
+COMPILER INVOKED BY: C:\Users\Administrator\AppData\Local\Keil_v5\C51\BIN\C51.EXE ..\modular\globals.c ROM(COMPACT) OPTI
+                    -MIZE(8,SPEED) BROWSE INCDIR(..\inc) DEBUG OBJECTEXTEND PRINT(..\hex\globals.lst) TABS(2) OBJECT(..\hex\globals.obj)
+
+line level    source
+
+   1          #include "globals.h"
+   2          
+   3          /*
+   4           * globals.c
+   5           * 全局变量和查表数据定义
+   6           * 这一模块保存系统状态、显示字符串、PWM 查表、温度曲线等全局数据
+   7           */
+   8          
+   9          /*
+  10           * LogoData: 开机显示用的字符序列 HELLO-160
+  11           * 255 代表空白显示
+  12           */
+  13          unsigned char code LogoData[13] = {255,255,12,10,13,13,0,11,1,6,0,255,255};
+  14          unsigned char BootAnimMode = 1; // 0=原始开机动画，1=段亮逐段点亮动画
+  15          
+  16          /*
+  17           * curve: 温度传感器原始 ADC 转换曲线
+  18           * - 用于将温度传感器 ADC 值映射为实际温度级别
+  19           */
+  20          unsigned char code curve[189] = {
+  21          0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,4,4,4,4,4,6,6,6,6,7,7,7,8,8,8,8,9,9,9,9,10,10,10,11,11,11,11,12,12,12,13,1
+             -3,13,13,15,15,15,15,16,16,16,17,17,17,17,18,18,18,19,19,19,19,20,20,20,21,21,21,21,22,22,22,24,24,24,25,25,25,26,26,26,2
+             -6,27,27,27,28,28,28,29,29,29,30,30,30,31,31,32,32,32,34,34,34,35,35,35,36,36,36,36,37,37,37,38,38,38,39,39,40,40,41,41,4
+             -3,43,44,45,45,46,46,47,47,48,48,49,50,50,52,52,53,53,54,55,55,56,57,57,58,59,60,60,62,63,64,65,65,66,67,68,69,71,72,73,7
+             -4,75,76,77,78,81,83,84,86,87,90,91,93,95,97,101,103,106,110,111,255,254 };
+  22          
+  23          /*
+  24           * ditab: PWM 查表，输入为输出电流值偏移量
+  25           * - 通过此表根据不同输出值设置 PWM 寄存器
+  26           */
+  27          unsigned char code ditab[CURRENT_MAX_220V - CURRENT_MIN + 1] = {
+  28          0x1B,0x1D,0x1E,0x20,0x22,0x23,0x25,0x26,0x28,0x2A,0x2B,0x2D,0x2F,0x30,0x32,0x33,0x35,0x37,0x38,0x3A,0x3C,0
+             -x3D,0x3F,0x40,0x42,0x44,0x45,0x47,0x49,0x4A,0x4C,0x4D,0x4F,0x51,0x52,0x54,0x56,0x57,0x59,0x5A,0x5C,0x5E,0x5F,0x61,0x63,0
+             -x64,0x66,0x67,0x69,0x6B,0x6C,0x6E,0x70,0x71,0x73,0x74,0x76,0x78,0x79,0x7B,0x7D,0x7E,0x80,0x81,0x83,0x85,0x86,0x88,0x8A,0
+             -x8B,0x8D,0x8E,0x90,0x92,0x93,0x95,0x97,0x98,0x9A,0x9B,0x9D,0x9F,0xA0,0xA2,0xA4,0xA5,0xA7,0xA8,0xAA,0xAC,0xAD,0xAF,0xB1,0
+             -xB2,0xB4,0xB5,0xB7,0xB9,0xBA,0xBC,0xBE,0xBF,0xC1,0xC2,0xC4,0xC6,0xC7,0xC9,0xCB,0xCC,0xCE,0xCF,0xD1,0xD3,0xD4,0xD6,0xD8,0
+             -xD9,0xDB,0xDC,0xDE,0xE0,0xE1,0xE3,0xE5,0xE6,0xE8,0xE9,0xEB,0xED,0xEE,0xF0,0xF2,0xF3,0xF5,0xF6,0xF8,0xFA,0xFB,0xFD,0xFF }
+             -;
+  29          
+  30          /*
+  31           * State: 主状态机当前状态
+  32           * Standby, Arcing, VrdTime, Sticking: 不同延迟与保护计数器
+  33           */
+  34          unsigned char State;
+  35          unsigned int  Standby;
+  36          unsigned int  Arcing;
+  37          unsigned int  VrdTime;
+  38          unsigned int  Sticking;
+  39          
+  40          unsigned int  Imean;
+  41          unsigned int  Voltage;
+  42          unsigned int  Power;
+  43          unsigned int  TEMPE;
+  44          
+C51 COMPILER V9.60.7.0   GLOBALS                                                           06/03/2026 09:24:48 PAGE 2   
+
+  45          unsigned char Key_F = 0x55;
+  46          unsigned char KeySpeed;
+  47          unsigned int  Key_FSpeed;
+  48          unsigned int  Transient;
+  49          unsigned int  HoldState;
+  50          
+  51          unsigned char SetState;
+  52          unsigned char L_Error;
+  53          unsigned char OFF_ON;
+  54          unsigned int  TimeON;
+  55          unsigned int  Time;
+  56          unsigned int  TimeSave;
+  57          
+  58          unsigned int  Current;
+  59          unsigned int  _Current;
+  60          unsigned int  Temp1;
+  61          unsigned int  Thrust;
+  62          unsigned int  _Thrust;
+  63          unsigned int  Temp2;
+  64          unsigned int  ArcSet;
+  65          unsigned int  _ArcSet;
+  66          unsigned int  Temp3;
+  67          unsigned char VrdEN;
+  68          unsigned char Temp4;
+  69          unsigned char TigEN;
+  70          unsigned char Temp5;
+  71          unsigned int  kaiji;
+  72          unsigned int  Temp6;
+  73          
+  74          unsigned char Change;
+  75          unsigned char StartingUp;
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =   ----    ----
+   CONSTANT SIZE    =    343    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =     63    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

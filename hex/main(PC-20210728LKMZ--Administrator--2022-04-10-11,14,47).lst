@@ -1,0 +1,2062 @@
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 1   
+
+
+C51 COMPILER V9.59.0.0, COMPILATION OF MODULE MAIN
+OBJECT MODULE PLACED IN ..\hex\main.obj
+COMPILER INVOKED BY: C:\Keil_v5\C51\BIN\C51.EXE ..\src\main.c ROM(COMPACT) OPTIMIZE(8,SPEED) BROWSE INCDIR(..\inc) DEBUG
+                    - OBJECTEXTEND PRINT(..\hex\main.lst) TABS(2) OBJECT(..\hex\main.obj)
+
+line level    source
+
+   1          /*
+   2          *********************************************************
+   3          *ÎÄ ¼þ Ãû£ºmain.c
+   4          *¹¦ÄÜÃèÊö£º
+   5          *×÷    Õß£º
+   6          *Ê±    ¼ä£º2021Äê9ÔÂ15ÈÕ
+   7          *°æ    ±¾£ºV1.0.0
+   8          *********************************************************
+   9          */
+  10          
+  11          #include "Rb57F095A.h"
+  12          unsigned char code LogoData[13]={255,255,12,10,13,13,0,11,8,8,8,255,255,};  //3Î»ÊýÂë¹ÜÏÔÊ¾ÅÜÂíÓÃÓÚÏÔÊ¾ÐÍºÅ
+             - HELLO-888
+  13          /********¸Ã·¶Î§ÎªÈ«¾Ö²ÎÊý °´×¢ÊÍ·¶Î§ÐÞ¸Ä********************/
+  14          #define FOCNO     2     //0£ºÓÉÓÃ»§¿ØÖÆ½çÃæ¿ØÖÆ 1£ºÊ¹ÓÃÄ¬ÈÏÖµ 2£ºÇ¿¹Ø
+  15          #define MAXFOC      99      //ÍÆÁ¦Öµ¶¥ÏÔÊ¾ÊýÖµ ×î´ó999
+  16          #define DEFFOC      20      //FOCNO=0Ê±Ìá¹©Ä¬ÈÏµÄÍÆÁ¦
+  17          
+  18          #define HOTNO     2     //0£ºÓÉÓÃ»§¿ØÖÆ½çÃæ¿ØÖÆ 1£ºÊ¹ÓÃÄ¬ÈÏÖµ 2£ºÇ¿¹Ø
+  19          #define MAXHOT      99      //ÈÈÆð»¡¶¥ÏÔÊ¾ÊýÖµ ×î´ó999
+  20          #define DEFHOT      20      //HOTNO=0Ê±Ìá¹©Ä¬ÈÏµÄÈÈÆð»¡
+  21          
+  22          #define VRDNO     3     //0£ºÓÉÓÃ»§¿ØÖÆ½çÃæ¿ØÖÆ 1£ºÇ¿¿ª 2£ºÇ¿¹Ø(¿É²é¿´) 3£ºÇ¿¹Ø(²»¿É²é¿´)
+  23          #define TIGNO     1     //ë²»¡º¸¹¦ÄÜÔÊÐí 1ÔÊÐí ¹¦ÄÜ¼ü³¤°´MMA/TIGÏà»¥ÇÐ»»  0ÆÁ±Î ¹¦ÄÜ¼ü³¤°´¹Ø»ú
+  24          #define U25V      2500    //´óÓÚ²ÎÊýÅÐ¶Ï¶Ï»¡      µ¥Î»£º0.01V
+  25          #define U08V      800     //Ð¡ÓÚ²ÎÊýÅÐ¶Ï¶Ï»¡      µ¥Î»£º0.01V
+  26          #define SCRAPE      40      //TIGµÄ¹Î²Á¸ø¶¨µçÁ÷     µ¥Î»£º1A
+  27          #define ARCING      65      //TIGµÄÆð»¡¸ø¶¨µçÁ÷     µ¥Î»£º1A
+  28          #define TIME4     2000    //TIGÕ³ÕëÀä¾²Ê±¼ä     µ¥Î»£º1mS
+  29          
+  30          #define QUICKKEY    80      //³¤°´¼ü¼ÓËÙÊ±¼ä£¨PRESSKEYÉè¶¨Îª0ÎÞÐ§£© µ¥Î»£ººÁÃë    250-0.25Ãë
+  31          #define WIDTHKEY    5     //³¤°´¼ü¼ÓËÙµÄ²½½øÖµ£¨PRESSKEYÉè¶¨Îª0ÎÞÐ§£© 
+  32          
+  33          #define MAXVALUE220V  160     //µ÷½Úµ½¶¥ÏÔÊ¾ÊýÖµ,×îÐ¡²»µÃÐ¡ÓÚMINVALUE,×î´ó999 £¨Í¬Ê±ÒªÐÞ±í£©
+  34          #define MAXVALUE110V  112     //Éè¶¨110VÊäÈëÊ±×î´óÊä³öµçÁ÷ 120*0.7=84(°´½µ¶î±Èµ÷½Ú)/********************/
+  35          #define MINVALUE    20      //µ÷½Úµ½µ×ÏÔÊ¾ÊýÖµ,×îÐ¡0,×î´ó²»µÃ´óÓÚMAXVALUE   £¨Í¬Ê±ÒªÐÞ±í£©
+  36          
+  37          #define LIMIT     10      //×Ô¼ìÊ±¸ø¶¨µçÁ÷    µ¥Î»£º1A
+  38          #define POWER     155     //ÏµÍ³µçÑ¹Ç·Ñ¹±¨¾¯Öµ  µ¥Î»£º0.1V(°´Êµ¼Ê¾«¶È) 
+  39          #define THERMOC     90      //ÈÈ±£»¤¶¯×÷ÎÂ¶È    µ¥Î»£º1¡æ
+  40          #define THERMIN     60      //ÈÈ±£»¤»Ö¸´ÎÂ¶È    µ¥Î»£º1¡æ
+  41          #define THERMOC_SNAP  260249    //ÎÂ¶È´«¸ÐÆ÷¶ÏÂ·(µÍÓÚ-18¡æ) MIN:235339/-10¡æ MAX:260249/-18¡æ   £¨Ð¡ÐÄÔ½Ð¡ÎÂ¶
+             -ÈÔ½¸ß£©
+  42          #define THERMOC_DIRE  10000   //ÎÂ¶È´«¸ÐÆ÷¶ÌÂ·(¸ßÓÚ103¡æ) MIN:10000/110¡æ  MAX:20000/86¡æ   £¨Ð¡ÐÄÔ½Ð¡ÎÂ¶ÈÔ½
+             -¸ß£©  
+  43          
+  44          #define AC110V      2000    //Ð¡ÓÚ²ÎÊý½øÈëAC110VÄ£Ê½
+  45          #define AC220V      3000    //´óÓÚ²ÎÊý½øÈëAC220VÄ£Ê½
+  46          
+  47          #define GUARD2EN    1     //ÐÝÃß¹¦ÄÜÔÊÐí 1ÔÊÐí 0ÆÁ±Î
+  48          #define STANDBY     1800    //ÐÝÃßÊ±¼ä µ¥Î»£º1Ãë    1800-30·ÖÖÓºóÐÝÃß
+  49          
+  50          #define U38V      3800    //ÓÃÓÚÅÐ¶ÏÊÇ·ñ¿ÕÔØ      µ¥Î»£º0.01V
+  51          #define U20V      2000    //ÓÃÓÚÅÐ¶ÏÍÆÁ¦³·Ïú      µ¥Î»£º0.01V
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 2   
+
+  52          #define U14V      1400    //ÓÃÓÚÅÐ¶ÏÍÆÁ¦µþ¼Ó      µ¥Î»£º0.01V
+  53          #define U05V      1000    //ÓÃÓÚÅÐ¶ÏÊÇ·ñÕ³»¡      µ¥Î»£º0.01V
+  54          #define U13V      800     //ÓÃÓÚÅÐ¶Ïº¸°Ñ¶¯×÷(VRD)   µ¥Î»£º0.01V
+  55          
+  56          #define TIME3     750     //·ÀÂ©µç±£»¤Àä¾²Ê±¼ä    µ¥Î»£º1mS
+  57          #define TIME2     1000    //Õ³»¡µÈ´ýÊ±¼ä      µ¥Î»£º1mS
+  58          #define TIME1     120     //ÈÈÆð»¡³ÖÐøÊ±¼ä      µ¥Î»£º1mS
+  59          
+  60          /****************************************************************************/
+  61          
+  62          unsigned char State;        //×´Ì¬»ú
+  63          unsigned int  Standby;        //ÐÝÃßÊ±¼ä      0,¹¦ÄÜÎÞÐ§      1,ÐÝÃß×´Ì¬      >1,µÈ´ýÐÝÃßÊ±¼äºÄ¾¡
+  64          unsigned int  Arcing;       //ÈÈÆð»¡Î¬³ÖÊ±¼ä  0,ÎÞÊÓÈÈÆð»¡×´Ì¬    1,×Ô¶¯³·ÏúÈÈÆð»¡  >1,×Ô¶¯µþ¼ÓÈÈÆð»¡
+  65          unsigned int  VrdTime;        //VRDÀä¾²Ê±¼ä   0,ÎÞÊÓVRD×´Ì¬   1,VRD³¬Ê±     >1,VRDÀä¾²ÖÐ
+  66          unsigned int  Sticking;       //Õ³»¡Àä¾²Ê±¼ä    0,ÎÞÊÓÕ³»¡×´Ì¬    1,ÒÑÕ³»¡        >1,Õ³»¡³ÖÐøÖÐ
+  67          
+  68          unsigned char DisData[3]={255,255,255};       //3Î»ÊýÂë¹ÜÏÔÊ¾ÄÚÈÝ ÏÔÊ¾»º´æ
+  69          unsigned char DisLamp=0x00;             //LEDµÆÏÔÊ¾ÄÚÈÝ   ÏÔÊ¾»º´æ
+  70          unsigned char FlaLamp=0x00;             //LEDµÆÉÁË¸Ð§¹û
+  71          unsigned int  FlaTime;                //ÉÁË¸¶¨Ê±
+  72          
+  73          unsigned int  Imean,Voltage,Power,TEMPE;      //Ä¸Ïß(110V220VÇÐ»»)/Êä³öµçÑ¹/15VµçÑ¹/ÎÂ¶È
+  74          unsigned char Key_F=0x55;   //¼Ó/¼õ/¹¦ÄÜ
+  75          unsigned char KeySpeed;               //ËÙ¶È¶¨Ê±¼ÆÊý ËÙ¶È¹éÁãËµÃ÷³¤°´¼ü
+  76          unsigned int  Key_FSpeed;             //¹¦ÄÜ¼ü×¨ÓÃËÙ¶È¶¨Ê±¼ÆÊý
+  77          unsigned int  Transient;            //Ï¨ÆÁÏÔÊ¾
+  78          unsigned int  HoldState=0;            //×´Ì¬±£³ÖÊ±¼ä
+  79          
+  80          unsigned char SetState=0;       //0£ºµçÁ÷Éè¶¨ 1£ºÈÈÆð»¡Éè¶¨ 2£ºÍÆÁ¦Éè¶¨ 3£º·ÀÂ©µç¹¦ÄÜÉè¶¨
+  81          unsigned char L_Error;          //ÓÐ¹ÊÕÏÔòµãÁÁ¹ÊÕÏµÆ
+  82          unsigned char OFF_ON;         //¿ª¹Ø»ú×´Ì¬ 1¿ª»ú 0¹Ø»ú
+  83          unsigned int  TimeON;         //¹Ø»úÀä¾²
+  84          unsigned int  Time;           //ÏµÍ³ÑÓÊ±
+  85          unsigned int  TimeSave;         //²ÎÊý±£´æÑÓÊ±
+  86          unsigned int  Current,_Current,Temp1; //Ö÷µçÁ÷ÉèÖÃÖµ
+  87          unsigned int  Thrust,_Thrust,Temp2;   //ÍÆÁ¦ÉèÖÃÖµ µþ¼ÓÍÆÁ¦Öµ
+  88          unsigned int  ArcSet,_ArcSet,Temp3;   //ÈÈÆð»¡ÉèÖÃÖµ µþ¼ÓÈÈÆð»¡Öµ
+  89          unsigned char VrdEN,Temp4;        //·ÀÂ©µç¹¦ÄÜÔÊÐí  0,¹¦ÄÜ¹Ø±Õ  1,¹¦ÄÜ¿ªÆô
+  90          unsigned char TigEN,Temp5;        //ë²»¡º¸¹¦ÄÜÔÊÐí  0,MMA   1,TIG
+  91          unsigned int  kaiji,Temp6;        //¿ª»ú´ÎÊý
+  92          
+  93          unsigned char Change=1;         //±ê¼Çµ±Ç°µÄµçÑ¹Ä£Ê½,0ÎªAC110VÄ£Ê½ 1ÎªAC220VÄ£Ê½
+  94          unsigned char StartingUp=0;       //ÉÏµçÎª0,µ±ÓÐº¸½Ó¶¯×÷ºóÖÃ1,ÓÃÓÚ¿ª»ú´ÎÊýÀÛ¼Ó
+  95          
+  96          unsigned char code curve[189]=          //ÓÃÓÚÎÂ¶È±ê¶¨
+  97          {
+  98          0,
+  99          0,
+ 100          0,
+ 101          0,
+ 102          0,
+ 103          1,
+ 104          1,
+ 105          1,
+ 106          1,
+ 107          2,
+ 108          2,
+ 109          2,
+ 110          2,
+ 111          3,
+ 112          3,
+ 113          3,
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 3   
+
+ 114          4,
+ 115          4,
+ 116          4,
+ 117          4,
+ 118          4,
+ 119          6,
+ 120          6,
+ 121          6,
+ 122          6,
+ 123          7,
+ 124          7,
+ 125          7,
+ 126          8,
+ 127          8,
+ 128          8,
+ 129          8,
+ 130          9,
+ 131          9,
+ 132          9,
+ 133          9,
+ 134          10,
+ 135          10,
+ 136          10,
+ 137          11,
+ 138          11,
+ 139          11,
+ 140          11,
+ 141          12,
+ 142          12,
+ 143          12,
+ 144          13,
+ 145          13,
+ 146          13,
+ 147          13,
+ 148          15,
+ 149          15,
+ 150          15,
+ 151          15,
+ 152          16,
+ 153          16,
+ 154          16,
+ 155          17,
+ 156          17,
+ 157          17,
+ 158          17,
+ 159          18,
+ 160          18,
+ 161          18,
+ 162          19,
+ 163          19,
+ 164          19,
+ 165          19,
+ 166          20,
+ 167          20,
+ 168          20,
+ 169          21,
+ 170          21,
+ 171          21,
+ 172          21,
+ 173          22,
+ 174          22,
+ 175          22,
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 4   
+
+ 176          24,
+ 177          24,
+ 178          24,
+ 179          25,
+ 180          25,
+ 181          25,
+ 182          26,
+ 183          26,
+ 184          26,
+ 185          26,
+ 186          27,
+ 187          27,
+ 188          27,
+ 189          28,
+ 190          28,
+ 191          28,
+ 192          29,
+ 193          29,
+ 194          29,
+ 195          30,
+ 196          30,
+ 197          30,
+ 198          31,
+ 199          31,
+ 200          32,
+ 201          32,
+ 202          32,
+ 203          34,
+ 204          34,
+ 205          34,
+ 206          35,
+ 207          35,
+ 208          35,
+ 209          36,
+ 210          36,
+ 211          36,
+ 212          36,
+ 213          37,
+ 214          37,
+ 215          37,
+ 216          38,
+ 217          38,
+ 218          38,
+ 219          39,
+ 220          39,
+ 221          40,
+ 222          40,
+ 223          41,
+ 224          41,
+ 225          43,
+ 226          43,
+ 227          44,
+ 228          45,
+ 229          45,
+ 230          46,
+ 231          46,
+ 232          47,
+ 233          47,
+ 234          48,
+ 235          48,
+ 236          49,
+ 237          50,
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 5   
+
+ 238          50,
+ 239          52,
+ 240          52,
+ 241          53,
+ 242          53,
+ 243          54,
+ 244          55,
+ 245          55,
+ 246          56,
+ 247          57,
+ 248          57,
+ 249          58,
+ 250          59,
+ 251          60,
+ 252          60,
+ 253          62,
+ 254          63,
+ 255          64,
+ 256          65,
+ 257          65,
+ 258          66,
+ 259          67,
+ 260          68,
+ 261          69,
+ 262          71,
+ 263          72,
+ 264          73,
+ 265          74,
+ 266          75,
+ 267          76,
+ 268          77,
+ 269          78,
+ 270          81,
+ 271          83,
+ 272          84,
+ 273          86,
+ 274          87,
+ 275          90,
+ 276          91,
+ 277          93,
+ 278          95,
+ 279          97,
+ 280          101,
+ 281          103,
+ 282          106,
+ 283          110,
+ 284          111,
+ 285          255,    //¶ÌÂ·
+ 286          254,    //¿ªÂ·
+ 287          };
+ 288          unsigned char code ditab[MAXVALUE220V-MINVALUE+1]=  //220VÄ£Ê½µçÁ÷µ÷½Ú¶ÔÓ¦µÄ¸ø¶¨Öµ
+ 289          {
+ 290          /***½«PWM¼ÆËã±íÉú³ÉµÄÖµ¸´ÖÆµ½ÕâÀï***/
+ 291          0x00,
+ 292          0x01,
+ 293          0x03,
+ 294          0x05,
+ 295          0x07,
+ 296          0x09,
+ 297          0x0A,
+ 298          0x0C,
+ 299          0x0E,
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 6   
+
+ 300          0x10,
+ 301          0x12,
+ 302          0x14,
+ 303          0x15,
+ 304          0x17,
+ 305          0x19,
+ 306          0x1B,
+ 307          0x1D,
+ 308          0x1E,
+ 309          0x20,
+ 310          0x22,
+ 311          0x24,
+ 312          0x26,
+ 313          0x28,
+ 314          0x29,
+ 315          0x2B,
+ 316          0x2D,
+ 317          0x2F,
+ 318          0x31,
+ 319          0x33,
+ 320          0x34,
+ 321          0x36,
+ 322          0x38,
+ 323          0x3A,
+ 324          0x3C,
+ 325          0x3D,
+ 326          0x3F,
+ 327          0x41,
+ 328          0x43,
+ 329          0x45,
+ 330          0x47,
+ 331          0x48,
+ 332          0x4A,
+ 333          0x4C,
+ 334          0x4E,
+ 335          0x50,
+ 336          0x51,
+ 337          0x53,
+ 338          0x55,
+ 339          0x57,
+ 340          0x59,
+ 341          0x5B,
+ 342          0x5C,
+ 343          0x5E,
+ 344          0x60,
+ 345          0x62,
+ 346          0x64,
+ 347          0x66,
+ 348          0x67,
+ 349          0x69,
+ 350          0x6B,
+ 351          0x6D,
+ 352          0x6F,
+ 353          0x70,
+ 354          0x72,
+ 355          0x74,
+ 356          0x76,
+ 357          0x78,
+ 358          0x7A,
+ 359          0x7B,
+ 360          0x7D,
+ 361          0x7F,
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 7   
+
+ 362          0x81,
+ 363          0x83,
+ 364          0x84,
+ 365          0x86,
+ 366          0x88,
+ 367          0x8A,
+ 368          0x8C,
+ 369          0x8E,
+ 370          0x8F,
+ 371          0x91,
+ 372          0x93,
+ 373          0x95,
+ 374          0x97,
+ 375          0x99,
+ 376          0x9A,
+ 377          0x9C,
+ 378          0x9E,
+ 379          0xA0,
+ 380          0xA2,
+ 381          0xA3,
+ 382          0xA5,
+ 383          0xA7,
+ 384          0xA9,
+ 385          0xAB,
+ 386          0xAD,
+ 387          0xAE,
+ 388          0xB0,
+ 389          0xB2,
+ 390          0xB4,
+ 391          0xB6,
+ 392          0xB7,
+ 393          0xB9,
+ 394          0xBB,
+ 395          0xBD,
+ 396          0xBF,
+ 397          0xC1,
+ 398          0xC2,
+ 399          0xC4,
+ 400          0xC6,
+ 401          0xC8,
+ 402          0xCA,
+ 403          0xCC,
+ 404          0xCD,
+ 405          0xCF,
+ 406          0xD1,
+ 407          0xD3,
+ 408          0xD5,
+ 409          0xD6,
+ 410          0xD8,
+ 411          0xDA,
+ 412          0xDC,
+ 413          0xDE,
+ 414          0xE0,
+ 415          0xE1,
+ 416          0xE3,
+ 417          0xE5,
+ 418          0xE7,
+ 419          0xE9,
+ 420          0xEA,
+ 421          0xEC,
+ 422          0xEE,
+ 423          0xF0,
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 8   
+
+ 424          0xF2,
+ 425          0xF4,
+ 426          0xF5,
+ 427          0xF7,
+ 428          0xF9,
+ 429          0xFB,
+ 430          0xFD,
+ 431          0xFF,
+ 432          };
+ 433          
+ 434          
+ 435          /********ÏµÍ³¹¦ÄÜº¯Êý************/
+ 436          void SegmentCode(unsigned char Segment,unsigned char spot);   //¶ÎÂëÏÔÊ¾³ÌÐò
+ 437          void RefreshDisplay(void);
+ 438          void function(void);
+ 439          void Interrupt(void);
+ 440          void Operation(void);
+ 441          
+ 442          sbit A_C1=P1^6;
+ 443          sbit A_C2=P2^3;
+ 444          sbit A_C3=P3^3;
+ 445          sbit A_C4=P3^5;
+ 446          
+ 447          sbit PIN_A=P3^0;
+ 448          sbit PIN_B=P3^7;
+ 449          sbit PIN_C=P1^3;
+ 450          sbit PIN_D=P3^1;
+ 451          sbit PIN_E=P2^4;
+ 452          sbit PIN_F=P0^1;
+ 453          sbit PIN_G=P3^6;
+ 454          sbit PIN_Dp=P3^4; 
+ 455          
+ 456          sbit K_A=P1^2;      //¼õ
+ 457          sbit K2=P3^2;     //¹¦ÄÜ
+ 458          sbit K_B=P1^1;      //¼Ó
+ 459          sbit Q1B=P0^2;      //·â²¨
+ 460          
+ 461          //ÓÃÓÚÖÐ¶ÏË¢ÐÂÏÔÊ¾
+ 462          void calculation(unsigned int Temp,unsigned char *p,unsigned int x)
+ 463          {
+ 464   1        if(x==2){p[0]=255;}
+ 465   1        else{p[0] = Temp / 100;}
+ 466   1        Temp = Temp % 100;
+ 467   1        p[1] = Temp / 10;
+ 468   1        Temp = Temp % 10;
+ 469   1        p[2] = Temp;
+ 470   1      }
+ 471          //ÓÃÓÚÖ÷³ÌÐòË¢ÐÂÏÔÊ¾
+ 472          void calculation1(unsigned int Temp,unsigned char *p)
+ 473          {
+ 474   1        p[0] = Temp / 100;
+ 475   1        Temp = Temp % 100;
+ 476   1        p[1] = Temp / 10;
+ 477   1        Temp = Temp % 10;
+ 478   1        p[2] = Temp;
+ 479   1      }
+ 480          /******************************************************************************************************
+ 481          ×´Ì¬»ú£º£¨È«³Ì¹Ì¶¨24Vµþ¼Ó£©
+ 482          state==0    ÉÏµçÄ£Ê½ Íê³Éºó½øÈëstate=1
+ 483          state==1  ×Ô¼ìÍê³ÉÄ£Ê½ Íê³Éºó·â²¨,½øÈëstate=2
+ 484          *state==2 ´ý»úÄ£Ê½£º·â²¨
+ 485          (1¼¤»îÐÝÃß¶¨Ê±,³¬Ê±½øÈëstate=30)
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 9   
+
+ 486          (2Ð¡ÓÚ13V»òVRD¹¦ÄÜ¹Ø±Õ,½øÈëstate=3)
+ 487          (3¹Ø»ú,½øÈëstate=31)
+ 488          state==3  ¹ý¶ÈÄ£Ê½
+ 489          *state==4 Æð»¡¹¤×÷£º¿ª²¨
+ 490          (1µçÑ¹´óÓÚ35V(¿ÕÔØ)£º1,ÖØÖÃÈÈÆð»¡,Ç¿¹ØÍÆÁ¦,2,Éè¶¨VRDÀä¾²Ê±¼ä,³¬Ê±½øÈëstate=6 3¼¤»îÐÝÃß¶¨Ê±,³¬Ê±½øÈëstate=3
+             -0)
+ 491          (2µçÑ¹Ð¡ÓÚ05V(Õ³»¡)£º1,ÉèÖÃÍÆÁ¦,Èç¹ûÍÆÁ¦³¬Ê±Ê§°Ü½øÈëstate=5 2,Ç¿¹ØDRV,Ç¿¹ØÈÈÆð»¡)
+ 492          (3µçÑ¹10VÓë35VÖ®¼ä(¿ÕÔØ)£º1,³·ÏúÍÆÁ¦,Ç¿¹ØDRV)
+ 493          
+ 494          ******************************************************************************************************/
+ 495          void function(void)
+ 496          {
+ 497   1        static unsigned char Num=0;   //ÓÃÓÚÅÜÈ¦È¦
+ 498   1        unsigned int  Output;           //µ±Ç°Êä³öµÄÕ¼¿Õ±È
+ 499   1        
+ 500   1        ////Output=_Current+(_Thrust>>1)+_ArcSet;   //Êä³öÖµ=Éè¶¨µçÁ÷+0.5ÍÆÁ¦µçÁ÷+ÈÈÆð»¡µçÁ÷
+ 501   1        Output=_Current;  //Éè¶¨µçÁ÷
+ 502   1        if(FOCNO==0)Output +=(_Thrust>>1);    //µþ¼Ó0.5ÍÆÁ¦ÉèÖÃ
+ 503   1        else if(FOCNO==1)Output += DEFFOC;    //µþ¼ÓÄ¬ÈÏÖµ
+ 504   1        if(HOTNO==0)Output += _ArcSet;      //µþ¼ÓÈÈÆð»¡ÉèÖÃ
+ 505   1        else if(HOTNO==1)Output += DEFHOT;    //µþ¼ÓÄ¬ÈÏÖµ
+ 506   1      
+ 507   1        if(Change)//220VÄ£Ê½
+ 508   1        {
+ 509   2          if(Output>MAXVALUE220V){PWMD1=ditab[MAXVALUE220V-MINVALUE];}  //Èç¹ûµçÁ÷´óÓÚ×î´óÖµ 
+ 510   2          else{PWMD1=ditab[Output-MINVALUE];}
+ 511   2        }
+ 512   1        else
+ 513   1        {
+ 514   2          if(Output>MAXVALUE110V){PWMD1=ditab[MAXVALUE220V-MINVALUE];}  //Èç¹ûµçÁ÷´óÓÚ×î´óÖµ Current=MAXVALUE110V;
+ 515   2          else{PWMD1=ditab[Output-MINVALUE];} 
+ 516   2              if(Current>MAXVALUE110V)Current=MAXVALUE110V;   
+ 517   2        }
+ 518   1      
+ 519   1        switch(State)   /////////////////////×´Ì¬»ú(µÍËÙ²¿·Ö)
+ 520   1        {
+ 521   2          default:  ////2,4×´Ì¬ÓÉADCÖÐ¶Ï³Ðµ£Ö´ÐÐ
+ 522   2          break;
+ 523   2          case 0:   ////ÉÏµçÄ£Ê½
+ 524   2          OFF_ON=1;
+ 525   2          State=20; //½øÈë¿ª»úÁ÷³Ì
+ 526   2          Standby=0;
+ 527   2          VrdTime=0;
+ 528   2          Arcing=0;
+ 529   2          Sticking=0; 
+ 530   2          _Current=LIMIT;
+ 531   2          break;
+ 532   2      
+ 533   2          case 50:  ////Õ³»¡´¥·¢Ä£Ê½A
+ 534   2          Q1B=1;        //·â²¨
+ 535   2          if(Voltage>U05V)  //Èç¹ûµçÑ¹»Ö¸´ ×Ô¶¯ÍË³öÕ³»¡Ä£Ê½
+ 536   2          {
+ 537   3            Q1B=0;      //¿ª²¨
+ 538   3            //_Current=Current;
+ 539   3            //Arcing=TIME1; //¿ÕÔØÉèÖÃÈÈÆð»¡ÑÓÊ±
+ 540   3            //_ArcSet=ArcSet; //µþ¼ÓÈÈÆð»¡
+ 541   3            Time=75;
+ 542   3            VrdTime=0;    //¸´Î»VRDÑÓÊ±
+ 543   3            Sticking=0;   //¸´Î»Õ³»¡ÑÓÊ±
+ 544   3            State=1;
+ 545   3          }
+ 546   2          if(Time==0)
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 10  
+
+ 547   2          {
+ 548   3            DisData[0]=25;  
+ 549   3            DisData[1]=15;    //ÉÏ-ÏÂ-
+ 550   3            DisData[2]=20;
+ 551   3            Time=500;
+ 552   3            State++;
+ 553   3          }
+ 554   2          break;
+ 555   2          case 51:  ////Õ³»¡´¥·¢Ä£Ê½B
+ 556   2          Q1B=1;        //·â²¨
+ 557   2          if(Voltage>U05V)  //Èç¹ûµçÑ¹»Ö¸´ ×Ô¶¯ÍË³öÕ³»¡Ä£Ê½
+ 558   2          {
+ 559   3            Q1B=0;      //¿ª²¨
+ 560   3            //_Current=Current;
+ 561   3            //Arcing=TIME1;   //¿ÕÔØÉèÖÃÈÈÆð»¡ÑÓÊ±
+ 562   3            //_ArcSet=ArcSet; //µþ¼ÓÈÈÆð»¡
+ 563   3            Time=75;
+ 564   3            VrdTime=0;    //¸´Î»VRDÑÓÊ±
+ 565   3            Sticking=0;   //¸´Î»Õ³»¡ÑÓÊ±
+ 566   3            State=1;
+ 567   3          }     
+ 568   2          if(Time==0)
+ 569   2          {
+ 570   3            DisData[0]=255; 
+ 571   3            DisData[1]=255;   
+ 572   3            DisData[2]=255;
+ 573   3            Time=500;
+ 574   3            State--;
+ 575   3          }     
+ 576   2          break;  
+ 577   2      
+ 578   2          case 20:  ////LogoData
+ 579   2          if(Time==0)
+ 580   2          {
+ 581   3            OFF_ON=1;
+ 582   3            Standby=0;    //¸´Î»ÐÝÃßÑÓÊ±
+ 583   3            VrdTime=0;    //¸´Î»VRDÑÓÊ±
+ 584   3            Arcing=0;   //¸´Î»ÈÈÆð»¡ÑÓÊ±
+ 585   3            Sticking=0;   //¸´Î»Õ³»¡ÑÓÊ±
+ 586   3            DisLamp=0xff;
+ 587   3            DisData[0]= LogoData[Num];
+ 588   3            DisData[1]= LogoData[Num+1];
+ 589   3            DisData[2]= LogoData[Num+2];
+ 590   3            Time=80;
+ 591   3            ++Num;
+ 592   3            if(Num>11){State++;Num=0;PWMD0=5;}
+ 593   3          }
+ 594   2          break;  
+ 595   2          case 21:  ////ÅÜÂíµÆ
+ 596   2          if(Time==0)
+ 597   2          {
+ 598   3            switch(Num)
+ 599   3            {
+ 600   4              case 0: 
+ 601   4              if(Standby==0)Q1B=0;      //¼«ÏÞ¿ª²¨ ²âÊÔ
+ 602   4              DisData[0]=16;  //  ÉÏ-
+ 603   4              DisData[1]=255;
+ 604   4              DisData[2]=255;
+ 605   4              break;
+ 606   4              case 1: 
+ 607   4              DisData[0]=16;  //  ÉÏ-
+ 608   4              DisData[1]=16;  //  ÉÏ-
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 11  
+
+ 609   4              DisData[2]=255;
+ 610   4              break;
+ 611   4              case 2: 
+ 612   4              Q1B=1;    //·â²¨
+ 613   4              DisData[0]=16;  //  ÉÏ-
+ 614   4              DisData[1]=16;  //  ÉÏ-
+ 615   4              DisData[2]=16;  //  ÉÏ-
+ 616   4              break;  
+ 617   4              case 3: 
+ 618   4              DisData[0]=16;  //  ÉÏ-
+ 619   4              DisData[1]=16;  //  ÉÏ-
+ 620   4              DisData[2]=17;  //  ÉÏ-+
+ 621   4              break;  
+ 622   4              case 4: 
+ 623   4              DisData[0]=16;  //  ÉÏ-
+ 624   4              DisData[1]=16;  //  ÉÏ-
+ 625   4              DisData[2]=18;  //  ÉÏ-++
+ 626   4              break;  
+ 627   4              case 5: 
+ 628   4              DisData[0]=16;  //  ÉÏ-
+ 629   4              DisData[1]=16;  //  ÉÏ-
+ 630   4              DisData[2]=19;  //  ÉÏ-++ÏÂ-
+ 631   4              break;    
+ 632   4              case 6: 
+ 633   4              DisData[0]=16;  //  ÉÏ-
+ 634   4              DisData[1]=20;  //  ÉÏ-ÏÂ-
+ 635   4              DisData[2]=19;  //  ÉÏ-++ÏÂ-
+ 636   4              break;  
+ 637   4              case 7: 
+ 638   4              DisData[0]=20;  //  ÉÏ-ÏÂ-
+ 639   4              DisData[1]=20;  //  ÉÏ-ÏÂ-
+ 640   4              DisData[2]=19;  //  ÉÏ-++ÏÂ-
+ 641   4              break;  
+ 642   4              case 8: 
+ 643   4              DisData[0]=21;  //  ÉÏ-ÏÂ-ÓÒ+
+ 644   4              DisData[1]=20;  //  ÉÏ-ÏÂ-
+ 645   4              DisData[2]=19;  //  ÉÏ-++ÏÂ-
+ 646   4              break;  
+ 647   4              case 9: 
+ 648   4              DisData[0]=15;  //  ÉÏ-ÏÂ-ÓÒ++
+ 649   4              DisData[1]=20;  //  ÉÏ-ÏÂ-
+ 650   4              DisData[2]=19;  //  ÉÏ-++ÏÂ-
+ 651   4              break;        
+ 652   4            }
+ 653   3            Time=50;
+ 654   3            ++Num;
+ 655   3            PWMD0 = PWMD0+5;
+ 656   3          }
+ 657   2          if(Num>10){State++;DisLamp=0x00;}
+ 658   2          break;  
+ 659   2          case 22:  ////ÎÂ¶È
+ 660   2          if(Time==0)
+ 661   2          {
+ 662   3            if(TEMPE>=187){State=45;}     //ÎÂ¿ØÒì³£ ¶ÌÂ·255¿ªÂ·254
+ 663   3            else
+ 664   3            {
+ 665   4              calculation1(curve[TEMPE],DisData);
+ 666   4              DisData[0]=15;    //ÊýÂë¹ÜµÚÒ»Î»ÏÔÊ¾"C"
+ 667   4              Time=500;
+ 668   4              State++;PWMD0 = 70;
+ 669   4            }
+ 670   3          }   
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 12  
+
+ 671   2          break;
+ 672   2          case 23:  ////µçÔ´µçÑ¹
+ 673   2          if(Time==0)
+ 674   2          {
+ 675   3            if((Power>POWER+10)||(Power<POWER-20)){State=47;}   //µçÔ´µçÑ¹¸ßÓÚ±ê×¼¼Ó µÍÓÚ±ê×¼¼õ
+ 676   3            else
+ 677   3            {
+ 678   4              calculation1((Power/10),DisData);
+ 679   4              DisData[0]=14;    //ÊýÂë¹ÜµÚÒ»Î»ÏÔÊ¾"U"
+ 680   4              Time=540;
+ 681   4              State++;PWMD0 = 100;
+ 682   4            }
+ 683   3          }   
+ 684   2          break;    
+ 685   2          case 24:  ////ÏÔÊ¾¿ª»ú´ÎÊý 
+ 686   2          if(Time==0)
+ 687   2          {
+ 688   3            if((Voltage<U05V)&&(Standby==0)){State=41;} //¸ºÔØ±£»¤(ÐÝÃß»½ÐÑÌø¹ýÕâÏî×Ô¼ì)
+ 689   3            else
+ 690   3            {
+ 691   4              calculation1(kaiji,DisData);
+ 692   4              Time=500;
+ 693   4              State++;
+ 694   4              PWMD0 = 110;
+ 695   4            }
+ 696   3          }   
+ 697   2          break;
+ 698   2          case 25:  ////¿ª»úÍê³É
+ 699   2          if(Time==0)
+ 700   2          {
+ 701   3            State=1;PWMD0 = 250;
+ 702   3          }   
+ 703   2          break;  
+ 704   2            
+ 705   2          case 30:  ////´ý»ú½çÃæ  ÐÝÃß´¥·¢Ä£Ê½  
+ 706   2          PWMD0=0;
+ 707   2          Q1B=1;        //·â²¨
+ 708   2          if((Voltage<U13V)||(GUARD2EN==0)||(Key_F==0x00)){State=21;}     //ÔÊÐíÉèÖÃÐÝÃßÁ¢¼´±»»½ÐÑ»òÕß±»º¸Ìõ´ÁÐÑ
+ 709   2          DisData[0]=11;    //
+ 710   2          DisData[1]=11;
+ 711   2          DisData[2]=11;    
+ 712   2          break;
+ 713   2          
+ 714   2          case 31:  ////¹Ø»ú»ú½çÃæA
+ 715   2          PWMD0=0;
+ 716   2          Q1B=1;          //·â²¨
+ 717   2          if((TimeON==0)&&(Key_F==0x00)){State=20;OFF_ON=1;}//TimeON
+ 718   2          if(Time==0)
+ 719   2          {
+ 720   3            DisData[0]=255;   //ÏÔÊ¾" . "
+ 721   3            DisData[1]=26;    
+ 722   3            DisData[2]=255;
+ 723   3            Time=500;
+ 724   3            State++;
+ 725   3          }     
+ 726   2          break;
+ 727   2          case 32:  ////¹Ø»ú»ú½çÃæB
+ 728   2          PWMD0=0;
+ 729   2          Q1B=1;          //·â²¨
+ 730   2          if((TimeON==0)&&(Key_F==0x00)){State=20;OFF_ON=1;}//TimeON
+ 731   2          if(Time==0)
+ 732   2          {
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 13  
+
+ 733   3            DisData[0]=255;   //ÏÔÊ¾"   "
+ 734   3            DisData[1]=255;
+ 735   3            DisData[2]=255;
+ 736   3            Time=500;
+ 737   3            State--;
+ 738   3          }     
+ 739   2          break;
+ 740   2          case 41:  ////¸ºÔØ¿ª»úA
+ 741   2          if(Time==0)
+ 742   2          {
+ 743   3            PWMD0 = 0;      //¹Ø·ç»ú
+ 744   3            Q1B=1;        //·â²¨  
+ 745   3            Time=500;
+ 746   3            State++;
+ 747   3            DisData[0]=10;    //"E01"
+ 748   3            DisData[1]=0;
+ 749   3            DisData[2]=1;
+ 750   3            L_Error=1;
+ 751   3          }     
+ 752   2          break;
+ 753   2          case 42:  ////¸ºÔØ¿ª»úB
+ 754   2          if(Time==0)
+ 755   2          {
+ 756   3            Time=500;
+ 757   3            State--;
+ 758   3            DisData[0]=255;   //ÏÔÊ¾"   "
+ 759   3            DisData[1]=255;
+ 760   3            DisData[2]=255;
+ 761   3          }
+ 762   2          break;
+ 763   2          
+ 764   2          case 43:  ////¹ýÎÂA
+ 765   2          if(Time==0)
+ 766   2          {
+ 767   3            Q1B=1;        //·â²¨  
+ 768   3            Time=500;
+ 769   3            State++;
+ 770   3            DisData[0]=10;    //"E02"
+ 771   3            DisData[1]=0;
+ 772   3            DisData[2]=2;
+ 773   3            L_Error=1;
+ 774   3            if(curve[TEMPE]<THERMIN){State=2;L_Error=0;}  //ÎÂ¶È»Ö¸´
+ 775   3          } 
+ 776   2          break;  
+ 777   2          case 44:  ////¹ýÎÂB
+ 778   2          if(Time==0)
+ 779   2          {
+ 780   3            Time=500;
+ 781   3            State--;  
+ 782   3            calculation1(curve[TEMPE],DisData);
+ 783   3            DisData[0]=15;    //ÏÔÊ¾"Cxx"
+ 784   3          }     
+ 785   2          break;
+ 786   2          
+ 787   2          case 45:  ////ÎÂ¿Ø´íÎóA
+ 788   2          if(Time==0)
+ 789   2          {
+ 790   3            Q1B=1;        //·â²¨  
+ 791   3            Time=500;
+ 792   3            State++;
+ 793   3            DisData[0]=10;    //ÏÔÊ¾"E03"
+ 794   3            DisData[1]=0;
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 14  
+
+ 795   3            DisData[2]=3;
+ 796   3            L_Error=1;
+ 797   3          }     
+ 798   2          break;  
+ 799   2          case 46:  ////ÎÂ¿Ø´íÎóB
+ 800   2          if(Time==0)
+ 801   2          {
+ 802   3            Time=500;
+ 803   3            State--;
+ 804   3            DisData[0]=255;   //ÏÔÊ¾"   "
+ 805   3            DisData[1]=255;
+ 806   3            DisData[2]=255;
+ 807   3          }
+ 808   2          break;      
+ 809   2      
+ 810   2          case 47:  ////µçÑ¹Òì³£A
+ 811   2          if(Time==0)
+ 812   2          {
+ 813   3            PWMD0 = 0;
+ 814   3            Q1B=1;        //·â²¨
+ 815   3            Time=500;
+ 816   3            State++;
+ 817   3            DisData[0]=10;    //ÏÔÊ¾"E04"
+ 818   3            DisData[1]=0;
+ 819   3            DisData[2]=4;
+ 820   3            L_Error=1;
+ 821   3          }     
+ 822   2          break;  
+ 823   2          case 48:  ////µçÑ¹Òì³£B
+ 824   2          if(Time==0)
+ 825   2          {
+ 826   3            Time=500;
+ 827   3            State--;  
+ 828   3            calculation1((Power/10),DisData);
+ 829   3            DisData[0]=14;    //ÏÔÊ¾"Uxx"
+ 830   3          }
+ 831   2          break;    
+ 832   2        }
+ 833   1        
+ 834   1        //////////////////////////¼ì²âÒì³£//////////////
+ 835   1        if(State<20)    //ÔÚÕý³£¹¤×÷ÖÐÑ²¼ìÒì³£
+ 836   1        {
+ 837   2          if((Power>POWER+10)||(Power<POWER-20)){State=47;}   //µçÔ´µçÑ¹¸ßÓÚ±ê×¼¼Ó µÍÓÚ±ê×¼¼õ
+ 838   2          else if(TEMPE>=187){State=45;}              //ÎÂ¿ØÒì³£ ¶ÌÂ·255¿ªÂ·254
+ 839   2          else if(curve[TEMPE]>THERMOC){State=43;}        //¹ýÎÂ±¨¾¯
+ 840   2        }
+ 841   1        ///////////////////////////////DisLamp = 0Xff;
+ 842   1        if(OFF_ON==0)DisLamp=0;                 //¹Ø»úËùÓÐµÆ¶¼Ï¨Ãð
+ 843   1        else
+ 844   1        {
+ 845   2          if(Change){DisLamp|=0x80;DisLamp &=0xBF;} else{DisLamp|=0x40;DisLamp &=0x7F;} //µãÁÁ220V/110VÖ¸Ê¾µÆ
+ 846   2          if(L_Error) DisLamp|=0x08;  else DisLamp &=0xF7;  //µãÁÁ¹ÊÕÏµÆ
+ 847   2          if(TigEN) //TIGÄ£Ê½
+ 848   2          {
+ 849   3            DisLamp|=0x20; DisLamp &=0xE8;    //ÆðTIG ÃðMMA/VRD/FOC/HOT
+ 850   3          }
+ 851   2          else    //MMAÄ£Ê½ 
+ 852   2          {
+ 853   3            if(VrdEN)DisLamp|=0x01; else DisLamp &=0xFE;        //L1  VRD
+ 854   3            if((Thrust)&&(FOCNO==0))DisLamp|=0x02;else DisLamp &=0xFD;  //L2  FOC
+ 855   3            if((ArcSet)&&(HOTNO==0))DisLamp|=0x04;else DisLamp &=0xFB;  //L3  HOT 
+ 856   3            DisLamp|=0x10; DisLamp &=0xDF;    //ÆðMMA ÃðTIG
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 15  
+
+ 857   3          }
+ 858   2        }
+ 859   1      }
+ 860          ////////////////////////////
+ 861          
+ 862          /////////////////////////////
+ 863          void Operation(void)    //¶¨Ê±Æ÷ÖÐ¶ÏÏìÓ¦ÓÃ»§²Ù×÷
+ 864          {
+ 865   1      //  static unsigned int  HoldState=0;       //×´Ì¬±£³ÖÊ±¼ä
+ 866   1        if(HoldState){HoldState--;}else{SetState=0;}  //±£³Ö5ÃëÌø»ØµçÁ÷ÏÔÊ¾×´Ì¬
+ 867   1        if(Key_F==0xF0)         //F¼üÏÂ½µÑØÇÐ»»¹¦ÄÜ 
+ 868   1        {
+ 869   2          if(TigEN)SetState=0;    //ÓÐTigEN¹¦ÄÜÔò¹¦ÄÜ¼ü²»Æð×÷ÓÃ
+ 870   2          else 
+ 871   2          { 
+ 872   3            switch(SetState)
+ 873   3            {
+ 874   4              default:
+ 875   4              case 0:   //µ±Ç°µçÁ÷ÖµÉè¶¨Ê±
+ 876   4              if(HOTNO==0)SetState=1;else if(FOCNO==0)SetState=2;else if(VRDNO!=3)SetState=3; //ÔÊÐíÔòµ÷½ÚÈÈÆð»¡Öµ/Í
+             -ÆÁ¦Öµ/VID
+ 877   4              break;
+ 878   4      
+ 879   4              case 1:   //µ±Ç°ÈÈÆð»¡ÖµÉè¶¨Ê±
+ 880   4              if(FOCNO==0)SetState=2;else if(VRDNO!=3)SetState=3;else SetState=0;   //ÔÊÐíÔòµ÷½ÚÍÆÁ¦ÖµÉè¶¨/VID
+ 881   4              break;
+ 882   4      
+ 883   4              case 2:   //µ±Ç°ÍÆÁ¦ÖµÉè¶¨Ê±
+ 884   4              if(VRDNO!=3)SetState=3;else SetState=0;   //Ç¿ÖÆ»Øµ½µçÁ÷µ÷½Ú½çÃæ
+ 885   4              break;
+ 886   4      
+ 887   4              case 3:   //µ±Ç°VIDÉè¶¨Ê±
+ 888   4              SetState=0; //Ç¿ÖÆ»Øµ½µçÁ÷µ÷½Ú½çÃæ
+ 889   4              break;
+ 890   4            }
+ 891   3          }
+ 892   2          TimeSave=5000;
+ 893   2          HoldState=5000;       //ÉèÖÃ½çÃæ»ØÌøÊ±¼ä
+ 894   2          Standby=0;          //ÍË³öÐÝÃß
+ 895   2        } 
+ 896   1        else if(Key_F==0x00)      //Ã»ÓÐÊÍ·ÅF¼ü
+ 897   1        {
+ 898   2          if(++Key_FSpeed>1200)   //F¼ü³¤°´1.2S
+ 899   2          {
+ 900   3            Key_FSpeed=0;
+ 901   3            #if (TIGNO==1)      //ÓÐtig¹¦ÄÜ 
+ 902   3              TigEN=!TigEN;
+ 903   3              OFF_ON=1;
+ 904   3            #else         //Ã»ÓÐtig¹¦ÄÜ 
+                      TigEN=0;
+                      OFF_ON=0;     //¹Ø»ú
+                      TimeON=2000;
+                    #endif
+ 909   3          }
+ 910   2          else if(Key_FSpeed==300){SetState=0;} //F¼ü³¤°´0.3S
+ 911   2        }
+ 912   1        else Key_FSpeed = 0;    //ÉÏÉýÑØ»òÊÍ·Å
+ 913   1        
+ 914   1      //  if((Key_A==0xF0)||(Key_S==0xF0))  //¼Ó¼ü»ò¼õ¼üÏÂ½µÑØ
+ 915   1      //  {
+ 916   1      //    KeySpeed=QUICKKEY;
+ 917   1      //    TimeSave=5000;
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 16  
+
+ 918   1      //    HoldState=5000;   //ÉèÖÃ½çÃæ»ØÌøÊ±¼ä
+ 919   1      //    Standby=0;      //ÍË³öÐÝÃß
+ 920   1      //  }
+ 921   1      //  if(KeySpeed)  //¶Ì°´¼ü(Ã»ÓÐ°´¼ü³¬Ê±)
+ 922   1      //  {
+ 923   1      //    if(Key_A==0x3F)   //°´¼üÊÍ·Å
+ 924   1      //    {
+ 925   1      //      switch(SetState)
+ 926   1      //      {
+ 927   1      //        case 0:   //µçÁ÷ÖµÉè¶¨
+ 928   1      //        default:
+ 929   1      //        if(Change){if(Current<(MAXVALUE220V))Current++;}  //220VÄ£Ê½  
+ 930   1      //        else {if(Current<(MAXVALUE110V))Current++;}
+ 931   1      //        break;
+ 932   1      //        case 1:   //ÈÈÆð»¡ÖµÉè¶¨
+ 933   1      //        if(ArcSet<99)ArcSet++;
+ 934   1      //        break;
+ 935   1      //        case 2:   //ÍÆÁ¦ÖµÉè¶¨
+ 936   1      //        if(Thrust<99)Thrust++;
+ 937   1      //        break;
+ 938   1      //        case 3:   //·ÀÂ©µç¹¦ÄÜÉè¶¨
+ 939   1      //        if(VRDNO==0)VrdEN=!VrdEN;   //ÔÊÐí¿ØÖÆ
+ 940   1      //        break;          
+ 941   1      //      }
+ 942   1      //    }
+ 943   1      //    else if(Key_S == 0x3F)
+ 944   1      //    {
+ 945   1      //      switch(SetState)
+ 946   1      //      {
+ 947   1      //        case 0:   //µçÁ÷ÖµÉè¶¨
+ 948   1      //        default:
+ 949   1      //        if(Current>MINVALUE)Current--;
+ 950   1      //        break;
+ 951   1      //        case 1:   //ÈÈÆð»¡ÖµÉè¶¨
+ 952   1      //        if(ArcSet)ArcSet--;
+ 953   1      //        break;
+ 954   1      //        case 2:   //ÍÆÁ¦ÖµÉè¶¨
+ 955   1      //        if(Thrust)Thrust--;
+ 956   1      //        break;  
+ 957   1      //        case 3:   //·ÀÂ©µç¹¦ÄÜÉè¶¨
+ 958   1      //        if(VRDNO==0)VrdEN=!VrdEN;   //ÔÊÐí¿ØÖÆ
+ 959   1      //        break;        
+ 960   1      //      }
+ 961   1      //    }
+ 962   1      //  KeySpeed--;   //ËÙ¶È¼ÆÊýÆ÷»ØÁã
+ 963   1      //  }
+ 964   1      //  else      //³¤°´¼ü
+ 965   1      //  {
+ 966   1      //    if(Key_A==0x00)   //"¼Ó"³¤°´
+ 967   1      //    {
+ 968   1      //      HoldState=5000;   //ÉèÖÃ½çÃæ»ØÌøÊ±¼ä
+ 969   1      //      switch(SetState)
+ 970   1      //      {
+ 971   1      //        case 0:   //µçÁ÷ÖµÉè¶¨
+ 972   1      //        default:
+ 973   1      //        if(Change)//220VÄ£Ê½  
+ 974   1      //        {
+ 975   1      //          if(Current<(MAXVALUE220V-WIDTHKEY))Current+=WIDTHKEY;
+ 976   1      //          else if(Current<MAXVALUE220V)Current++;
+ 977   1      //        }
+ 978   1      //        else
+ 979   1      //        {
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 17  
+
+ 980   1      //          if(Current<(MAXVALUE110V-WIDTHKEY))Current+=WIDTHKEY;
+ 981   1      //          else if(Current<MAXVALUE110V)Current++;
+ 982   1      //        }
+ 983   1      //        break;
+ 984   1      //        case 1:   //ÈÈÆð»¡ÖµÉè¶¨
+ 985   1      //        //if(ArcSet<MAXHOT)ArcSet++;    //
+ 986   1      //        if(ArcSet<(MAXHOT-WIDTHKEY))ArcSet+=WIDTHKEY;
+ 987   1      //        else if(ArcSet<MAXHOT)ArcSet++;       
+ 988   1      //        break;
+ 989   1      //        case 2:   //ÍÆÁ¦ÖµÉè¶¨
+ 990   1      //        //if(Thrust<MAXFOC)Thrust++;    //
+ 991   1      //        if(Thrust<(MAXFOC-WIDTHKEY))Thrust+=WIDTHKEY;
+ 992   1      //        else if(Thrust<MAXFOC)Thrust++;
+ 993   1      //        break;        
+ 994   1      //      }
+ 995   1      //    }
+ 996   1      //    else if(Key_S == 0x00)
+ 997   1      //    {
+ 998   1      //      HoldState=5000;   //ÉèÖÃ½çÃæ»ØÌøÊ±¼ä
+ 999   1      //      switch(SetState)
+1000   1      //      {
+1001   1      //        case 0:   //µçÁ÷ÖµÉè¶¨
+1002   1      //        default:
+1003   1      //        if(Current>(MINVALUE+WIDTHKEY))Current-=WIDTHKEY;
+1004   1      //        else if(Current>MINVALUE)Current--;
+1005   1      //        break;
+1006   1      //        case 1:   //ÈÈÆð»¡ÖµÉè¶¨
+1007   1      //        //if(ArcSet)ArcSet--;         //
+1008   1      //        if(ArcSet>(WIDTHKEY))ArcSet-=WIDTHKEY;
+1009   1      //        else if(ArcSet)ArcSet--;
+1010   1      //        break;
+1011   1      //        case 2:   //ÍÆÁ¦ÖµÉè¶¨
+1012   1      //        //if(Thrust)Thrust--;         //
+1013   1      //        if(Thrust>(WIDTHKEY))Thrust-=WIDTHKEY;
+1014   1      //        else if(Thrust)Thrust--;        
+1015   1      //        break;        
+1016   1      //      }
+1017   1      //    } 
+1018   1      //    KeySpeed = 60;
+1019   1      //  }
+1020   1        switch(SetState)
+1021   1        {
+1022   2          case 0:   //µçÁ÷ÖµÉè¶¨
+1023   2          default:
+1024   2          FlaLamp=0;  //ËùÓÐLEDµÆ²»ÉÁË¸
+1025   2          calculation(Current,DisData,3); //ÏÔÊ¾µ±Ç°µçÁ÷Öµ
+1026   2          SetState=0;
+1027   2          break;
+1028   2      
+1029   2          case 1:   //ÈÈÆð»¡ÖµÉè¶¨
+1030   2          FlaLamp=4;
+1031   2          calculation(ArcSet,DisData,2);  //ÏÔÊ¾µ±Ç°ÈÈÆð»¡Öµ
+1032   2          break;
+1033   2      
+1034   2          case 2:   //ÍÆÁ¦ÖµÉè¶¨
+1035   2          FlaLamp=2;
+1036   2          calculation(Thrust,DisData,2);  //ÏÔÊ¾µ±Ç°ÍÆÁ¦Öµ
+1037   2          break;
+1038   2      
+1039   2          case 3:   //·ÀÂ©µç¹¦ÄÜÉè¶¨
+1040   2          FlaLamp=1;
+1041   2          if(VrdEN){DisData[0]=255;DisData[1]=0;DisData[2]=23;} //ÏÔÊ¾" ON"
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 18  
+
+1042   2          else{DisData[0]=0;DisData[1]=22;DisData[2]=22;}     //ÏÔÊ¾"OFF"
+1043   2          break;
+1044   2        } 
+1045   1      }
+1046          
+1047          /********************************************************/
+1048          /*
+1049          **********************************************************
+1050          *º¯ Êý Ãû£ºio_init
+1051          *¹¦ÄÜÃèÊö£ºIOÅäÖÃ
+1052          *Êä    Èë£ºÎÞ
+1053          *Êä    ³ö£ºÎÞ
+1054          **********************************************************
+1055          */
+1056          void io_init()
+1057          {
+1058   1        A_C1=1; 
+1059   1        A_C2=1; 
+1060   1        A_C3=1; 
+1061   1        A_C4=1;
+1062   1      
+1063   1        P0DPL=0X2A; 
+1064   1        P1DPH=0X20;
+1065   1        P1DPL=0X96;
+1066   1        P2DPH=0X02;
+1067   1        P2DPL=0X80;
+1068   1        P3DPH=0XAA;   
+1069   1        P3DPL=0x9A;
+1070   1      
+1071   1        P0AMEN=0X08;          //ADC3      ADC-A
+1072   1        P1AMEN=0X30;          //ADC12 ADC11   ADC-T ADC-V
+1073   1        P2AMEN=0X20;          //ADC6      ADC-P
+1074   1      
+1075   1        Q1B=1;    //ÉÏµçÄ¬ÈÏ·â²¨
+1076   1      }
+1077          /*
+1078          **********************************************************
+1079          *º¯ Êý Ãû£ºadc_init
+1080          *¹¦ÄÜÃèÊö£ºADC³õÊ¼»¯
+1081          *Êä    Èë£ºÎÞ
+1082          *Êä    ³ö£ºÎÞ
+1083          **********************************************************
+1084          */
+1085          void adc_init()
+1086          {
+1087   1        ADCFG2=0X00;    //µ¥´Î×ª»»Ä£Ê½,ADCLKÊ±ÖÓÔ´Ñ¡ÔñÎªMCLK
+1088   1        ADTRG=0X30;     //Ð´ADGO´¥·¢×ª»» 8¸öÑÓÊ±
+1089   1        //ADCFG=0XB7;     //²Î¿¼µçÆ½Îª4.096V,ÑÓÊ±32ÖÜÆÚ,MCLK/16
+1090   1        ADCFG=0XAE;
+1091   1        ADCON=0X39;     //³õÊ¼ADC3Í¨µÀ,ADEN,¹Ø±ÕADGO,¸ß4Î»µÍ8Î»
+1092   1        EIE1|=0X80;     //ÔÊÐíADC×ª»»½áÊøÖÐ¶ÏÇëÇó
+1093   1        ADGO=1;       //ADC¿ªÊ¼
+1094   1      }
+1095          /*
+1096          **********************************************************
+1097          *º¯ Êý Ãû£ºbor_lvd_init
+1098          *¹¦ÄÜÃèÊö£ºBOR LVDÅäÖÃ
+1099          *Êä    Èë£ºÎÞ
+1100          *Êä    ³ö£ºÎÞ
+1101          **********************************************************
+1102          */
+1103          void bor_lvd_init()
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 19  
+
+1104          {
+1105   1        BORCON |= 0X09;   //VDDµçÑ¹ÏÂ½µµ½2.7V²úÉú¸´Î»
+1106   1        LVDCON |= 0X03;   //VDDÏÂ½µµ½3.9VÒÔÏÂLVFÖÃ1
+1107   1        EIE1 |= 0X08;   //ÔÊÐíLVDÖÐ¶ÏÇëÇó
+1108   1      }
+1109          /*
+1110          **********************************************************
+1111          *º¯ Êý Ãû£ºpwm_init
+1112          *¹¦ÄÜÃèÊö£ºPWMÅäÖÃ
+1113          *Êä    Èë£ºÎÞ
+1114          *Êä    ³ö£ºÎÞ
+1115          **********************************************************
+1116          */
+1117          void pwm_init()
+1118          {
+1119   1        IOMUXC1 |= 0x02;    //¿ªÆôPWM00Êä³öµ½P00  FAN
+1120   1        IOMUXC3 |= 0x08;    //¿ªÆôPWM11Êä³öµ½P10  PWM  PWM11OE=1;
+1121   1      
+1122   1        PWMCFG=0x01;      //PWMÊ±»ùÎªIHRCCLK 32MHz
+1123   1        PWMPSC=4;       //PWM·ÖÆµÏµÊýÎª4+1=5
+1124   1        PWMP=0xff;        //ÖÜÆÚ=(0xff + 1)* 5 / 32MHz=40us   25KHz
+1125   1      
+1126   1        PWMD0=0;        //FAN
+1127   1        PWMD1=0;        //PWM
+1128   1      
+1129   1        PWMCON &= 0Xf8;     //ËÀÇøÊ±¼äÎª0
+1130   1        PWMCON |= 0X10;     //ÅäÖÃPWM11Êä³ö·´Ïà
+1131   1        PWMCON |= 0x80;     //Ê¹ÄÜPWM  
+1132   1      }
+1133          /*
+1134          **********************************************************
+1135          *º¯ Êý Ãû£ºt0_init
+1136          *¹¦ÄÜÃèÊö£ºT0ÅäÖÃ
+1137          *Êä    Èë£ºÎÞ
+1138          *Êä    ³ö£ºÎÞ
+1139          **********************************************************
+1140          */
+1141          void t0_init()
+1142          {
+1143   1        //TIMPRS=0X22;    //T1 T0¹¤×÷Ê±ÖÓÎª4MPCLK/8=500K(2uS)
+1144   1        TIMPRS=0X33;    //T1 T0¹¤×÷Ê±ÖÓÎª8MPCLK/16=500K(2uS)
+1145   1        TMOD=0X11;      //T1 T0¹¤×÷ÔÚ¶¨Ê±Æ÷Ä£Ê½1
+1146   1        TCON=0;       //ÅäÖÃ¼ÆÊýÖµÇ°Í£Ö¹¼ÆÊý
+1147   1        TH0=0XF8;       //Ë¢ÐÂÊýÂë¹Ü¶¨Ê±Æ÷
+1148   1        TL0=0X30;       //4mS
+1149   1        TH1=0XFE;       //
+1150   1        TL1=0X0C;       //1mS=2uS*500=1000uS
+1151   1        IE=0X0A;        //ÔÊÐíT1 T0ÖÐ¶ÏÇëÇó
+1152   1        TCON=0X50;        //¿ªÊ¼¼ÆÊý
+1153   1        PT0=1;        //T0¸ßÓÅÏÈ¼¶
+1154   1      }
+1155          /*
+1156          **********************************************************
+1157          *º¯ Êý Ãû£ºexint_init
+1158          *¹¦ÄÜÃèÊö£ºÍâ²¿ÖÐ¶ÏÅäÖÃ
+1159          *Êä    Èë£ºÎÞ
+1160          *Êä    ³ö£ºÎÞ
+1161          **********************************************************
+1162          */
+1163          void exint_init()
+1164          {
+1165   1        //IT2 = 1;
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 20  
+
+1166   1        INTCON1 |= 0X10;  //INT2ÏÂ½µÑØ´¥·¢ÖÐ¶Ï ÖÃÎ»ÖÐ¶Ï±êÖ¾
+1167   1        EIE2 |= 0x02;   //EX2 = 1;  //ÔÊÐíINT2ÖÐ¶ÏÇëÇó
+1168   1      }
+1169          /*
+1170          **********************************************************
+1171          *º¯ Êý Ãû£ºRefreshDisplay
+1172          *¹¦ÄÜÃèÊö£ºË¢ÐÂÏÔÊ¾
+1173          *Êä    Èë£ºÎÞ
+1174          *Êä    ³ö£ºÎÞ
+1175          **********************************************************
+1176          */
+1177          void RefreshDisplay(void)
+1178          { 
+1179   1        static unsigned char DisPointer=0;    //Î»ÏÔÊ¾Ö¸Õë
+1180   1        switch(DisPointer)
+1181   1        {
+1182   2          case 0:
+1183   2          SegmentCode(DisData[0],0);    //´«ËÍµÚ1Î»¶ÎÂë
+1184   2          A_C1=0;     //´ò¿ªµÚ1Î»
+1185   2          DisPointer++;
+1186   2          break;
+1187   2          
+1188   2          case 1:
+1189   2          A_C1=1;     //¹Ø±ÕµÚ1Î»
+1190   2          TH0=0XFB;TL0=0X1E;        //1250      //2.5mSÏûÒþ
+1191   2          DisPointer++;
+1192   2          break;
+1193   2          
+1194   2          case 2:
+1195   2          SegmentCode(DisData[1],0);    //´«ËÍµÚ2Î»¶ÎÂë
+1196   2          A_C2=0;     //´ò¿ªµÚ2Î»
+1197   2          DisPointer++;
+1198   2          break;
+1199   2          
+1200   2          case 3:
+1201   2          A_C2=1;     //¹Ø±ÕµÚ2Î»
+1202   2          TH0=0XFB;TL0=0X1E;        //1250      //2.5mSÏûÒþ
+1203   2          DisPointer++;
+1204   2          break;
+1205   2          
+1206   2          case 4:
+1207   2          SegmentCode(DisData[2],0);    //´«ËÍµÚ3Î»¶ÎÂë
+1208   2          A_C3=0;     //´ò¿ªµÚ3Î»
+1209   2          DisPointer++;
+1210   2          break;
+1211   2      
+1212   2          case 5:
+1213   2          A_C3=1;     //¹Ø±ÕµÚ3Î»
+1214   2          TH0=0XFB;TL0=0X1E;        //1250      //2.5mSÏûÒþ
+1215   2          DisPointer++;
+1216   2          break;  
+1217   2      
+1218   2          case 6:
+1219   2      //    if((DisLamp&0x01))  PIN_C=1;  else PIN_C=0; //L1  VRD
+1220   2      //    if((DisLamp&0x02))  PIN_B=1;  else PIN_B=0; //L2  FOC
+1221   2      //    if((DisLamp&0x04))  PIN_F=1;  else PIN_F=0; //L3  HOT
+1222   2      //    if((DisLamp&0x08))  PIN_D=1;  else PIN_D=0; //L4  EER
+1223   2      //    if((DisLamp&0x10))  PIN_E=1;  else PIN_E=0; //L5  MMA
+1224   2      //    if((DisLamp&0x20))  PIN_G=1;  else PIN_G=0; //L6  TIG
+1225   2      //    if((DisLamp&0x40))  PIN_A=1;  else PIN_A=0; //L7  110V
+1226   2      //    if((DisLamp&0x80))  PIN_Dp=1; else PIN_Dp=0;  //L8  220V
+1227   2      
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 21  
+
+1228   2          if(FlaLamp&0x01){if(FlaTime>250)PIN_C=1; else PIN_C=0;} 
+1229   2          else {if((DisLamp&0x01))PIN_C=1; else PIN_C=0;}     //L1  VRD
+1230   2          
+1231   2          if(FlaLamp&0x02){if(FlaTime>250)PIN_B=1; else PIN_B=0;} 
+1232   2          else {if((DisLamp&0x02))PIN_B=1; else PIN_B=0;}     //L2  FOC
+1233   2          
+1234   2          if(FlaLamp&0x04){if(FlaTime>250)PIN_F=1; else PIN_F=0;} 
+1235   2          else {if((DisLamp&0x04))PIN_F=1; else PIN_F=0;}     //L3  HOT
+1236   2          
+1237   2          if(FlaLamp&0x08){if(FlaTime>250)PIN_D=1; else PIN_D=0;} 
+1238   2          else {if((DisLamp&0x08))PIN_D=1; else PIN_D=0;}     //L4  EER
+1239   2          
+1240   2          if(FlaLamp&0x10){if(FlaTime>250)PIN_E=1; else PIN_E=0;} 
+1241   2          else {if((DisLamp&0x10))PIN_E=1; else PIN_E=0;}     //L5  MMA
+1242   2          
+1243   2          if(FlaLamp&0x20){if(FlaTime>250)PIN_G=1; else PIN_G=0;} 
+1244   2          else {if((DisLamp&0x20))PIN_G=1; else PIN_G=0;}     //L6  TIG
+1245   2          
+1246   2          if(FlaLamp&0x40){if(FlaTime>250)PIN_A=1; else PIN_A=0;} 
+1247   2          else {if((DisLamp&0x40))PIN_A=1; else PIN_A=0;}     //L7  110V
+1248   2          
+1249   2          if(FlaLamp&0x80){if(FlaTime>250)PIN_Dp=1;else PIN_Dp=0;}
+1250   2          else {if((DisLamp&0x80))PIN_Dp=1;else PIN_Dp=0;}    //L8  220V
+1251   2          
+1252   2          TH0=0XFE;TL0=0XD4;        //300
+1253   2          A_C4=0;     //´ò¿ªLEDÎ»
+1254   2          DisPointer++;
+1255   2          break;
+1256   2          
+1257   2          default:
+1258   2          case 7:
+1259   2          A_C4=1;     //¹Ø±ÕLEDÎ»
+1260   2          TH0=0XFB;TL0=0X1E;        //1250      //2.5mSÏûÒþ
+1261   2          DisPointer=0;
+1262   2          break;  
+1263   2        }
+1264   1      }
+1265          /*
+1266          **********************************************************
+1267          *º¯ Êý Ãû£ºSegmentCode   DigitCode
+1268          *¹¦ÄÜÃèÊö£º¶ÎÂëÏÔÊ¾³ÌÐò
+1269          *Êä    Èë£ºSegment ÏÔÊ¾ÄÚÈÝ spotÐ¡ÊýµãÏÔÊ¾
+1270          *Êä    ³ö£ºÎÞ
+1271          **********************************************************
+1272          */
+1273          void SegmentCode(unsigned char Segment,unsigned char spot)
+1274          {
+1275   1        if(spot)PIN_Dp=1;else PIN_Dp=0;
+1276   1        switch(Segment)
+1277   1        {
+1278   2          case 0:   //"0" 6
+1279   2          PIN_A=1;PIN_B=1;PIN_C=1;PIN_D=1;PIN_E=1;PIN_F=1;PIN_G=0;
+1280   2          TH0=0XFE;TL0=0XF2;        //6-540
+1281   2          break;
+1282   2          case 1:   //"1" 2
+1283   2          PIN_A=0;PIN_B=1;PIN_C=1;PIN_D=0;PIN_E=0;PIN_F=0;PIN_G=0;
+1284   2          TH0=0XFF;TL0=0X6A;        //2-300
+1285   2          break;
+1286   2          case 2:   //"2" 5
+1287   2          PIN_A=1;PIN_B=1;PIN_C=0;PIN_D=1;PIN_E=1;PIN_F=0;PIN_G=1;
+1288   2          TH0=0XFF;TL0=0X10;        //5-480
+1289   2          break;
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 22  
+
+1290   2          case 3:   //"3" 5   
+1291   2          PIN_A=1;PIN_B=1;PIN_C=1;PIN_D=1;PIN_E=0;PIN_F=0;PIN_G=1;
+1292   2          TH0=0XFF;TL0=0X10;        //5-480
+1293   2          break;
+1294   2          case 4:   //"4" 4
+1295   2          PIN_A=0;PIN_B=1;PIN_C=1;PIN_D=0;PIN_E=0;PIN_F=1;PIN_G=1;
+1296   2          TH0=0XFF;TL0=0X2E;        //4-420
+1297   2          break;
+1298   2          case 5:   //"5" 5
+1299   2          PIN_A=1;PIN_B=0;PIN_C=1;PIN_D=1;PIN_E=0;PIN_F=1;PIN_G=1;
+1300   2          TH0=0XFF;TL0=0X10;        //5-480
+1301   2          break;
+1302   2          case 6:   //"6" 6
+1303   2          PIN_A=1;PIN_B=0;PIN_C=1;PIN_D=1;PIN_E=1;PIN_F=1;PIN_G=1;
+1304   2          TH0=0XFE;TL0=0XF2;        //6-540
+1305   2          break;
+1306   2          case 7:   //"7" 3
+1307   2          PIN_A=1;PIN_B=1;PIN_C=1;PIN_D=0;PIN_E=0;PIN_F=0;PIN_G=0;
+1308   2          TH0=0XFF;TL0=0X4C;        //3-360
+1309   2          break;
+1310   2          case 8:   //"8" 7
+1311   2          PIN_A=1;PIN_B=1;PIN_C=1;PIN_D=1;PIN_E=1;PIN_F=1;PIN_G=1;
+1312   2          TH0=0XFE;TL0=0XD4;        //7-600
+1313   2          break;  
+1314   2          case 9:   //"9" 6
+1315   2          PIN_A=1;PIN_B=1;PIN_C=1;PIN_D=1;PIN_E=0;PIN_F=1;PIN_G=1;
+1316   2          TH0=0XFE;TL0=0XF2;        //6-540
+1317   2          break;
+1318   2          case 10:  //"E" 5
+1319   2          PIN_A=1;PIN_B=0;PIN_C=0;PIN_D=1;PIN_E=1;PIN_F=1;PIN_G=1;
+1320   2          TH0=0XFF;TL0=0X10;        //5-480
+1321   2          break;
+1322   2          case 11:  //"_" 1
+1323   2          PIN_A=0;PIN_B=0;PIN_C=0;PIN_D=0;PIN_E=0;PIN_F=0;PIN_G=1;
+1324   2          TH0=0XFF;TL0=0X88;        //1-240
+1325   2          break;
+1326   2          case 12:  //"H" 5
+1327   2          PIN_A=0;PIN_B=1;PIN_C=1;PIN_D=0;PIN_E=1;PIN_F=1;PIN_G=1;
+1328   2          TH0=0XFF;TL0=0X10;        //5-480
+1329   2          break;
+1330   2          case 13:  //"L" 3
+1331   2          PIN_A=0;PIN_B=0;PIN_C=0;PIN_D=1;PIN_E=1;PIN_F=1;PIN_G=0;
+1332   2          TH0=0XFF;TL0=0X4C;        //3-360
+1333   2          break;    
+1334   2          case 14:  //"U" 5
+1335   2          PIN_A=0;PIN_B=1;PIN_C=1;PIN_D=1;PIN_E=1;PIN_F=1;PIN_G=0;
+1336   2          TH0=0XFF;TL0=0X10;        //5-480
+1337   2          break;    
+1338   2          case 15:  //"C" 4
+1339   2          PIN_A=1;PIN_B=0;PIN_C=0;PIN_D=1;PIN_E=1;PIN_F=1;PIN_G=0;
+1340   2          TH0=0XFF;TL0=0X2E;        //4-420
+1341   2          break;  
+1342   2          case 16:  //"ÉÏ-" 1
+1343   2          PIN_A=1;PIN_B=0;PIN_C=0;PIN_D=0;PIN_E=0;PIN_F=0;PIN_G=0;
+1344   2          TH0=0XFF;TL0=0X88;        //1-240
+1345   2          break;  
+1346   2          case 17:    //"ÉÏ-+" 2
+1347   2          PIN_A=1;PIN_B=1;PIN_C=0;PIN_D=0;PIN_E=0;PIN_F=0;PIN_G=0;
+1348   2          TH0=0XFF;TL0=0X6A;        //2-300
+1349   2          break;
+1350   2          case 18:  //"ÉÏ-++" 3
+1351   2          PIN_A=1;PIN_B=1;PIN_C=1;PIN_D=0;PIN_E=0;PIN_F=0;PIN_G=0;
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 23  
+
+1352   2          TH0=0XFF;TL0=0X4C;        //3-360
+1353   2          break;    
+1354   2          case 19:  //"ÉÏ-++ÏÂ-" 4
+1355   2          PIN_A=1;PIN_B=1;PIN_C=1;PIN_D=1;PIN_E=0;PIN_F=0;PIN_G=0;
+1356   2          TH0=0XFF;TL0=0X2E;        //4-420
+1357   2          break;    
+1358   2          case 20:  //"ÉÏ- ÏÂ-" 2
+1359   2          PIN_A=1;PIN_B=0;PIN_C=0;PIN_D=1;PIN_E=0;PIN_F=0;PIN_G=0;
+1360   2          TH0=0XFF;TL0=0X6A;        //2-300
+1361   2          break;  
+1362   2          case 21:  //"ÉÏ- +ÏÂ-" 3
+1363   2          PIN_A=1;PIN_B=0;PIN_C=0;PIN_D=1;PIN_E=1;PIN_F=0;PIN_G=0;
+1364   2          TH0=0XFF;TL0=0X4C;        //3-360
+1365   2          break;  
+1366   2          case 22:  //"F" 4
+1367   2          PIN_A=1;PIN_B=0;PIN_C=0;PIN_D=0;PIN_E=1;PIN_F=1;PIN_G=1;
+1368   2          TH0=0XFF;TL0=0X2E;        //4-420
+1369   2          break;
+1370   2          case 23:  //"N" 5
+1371   2          PIN_A=1;PIN_B=1;PIN_C=1;PIN_D=0;PIN_E=1;PIN_F=1;PIN_G=0;
+1372   2          TH0=0XFF;TL0=0X10;        //5-480
+1373   2          break;    
+1374   2          case 24:  //"O" 4 Ð¡È¦
+1375   2          PIN_A=0;PIN_B=0;PIN_C=1;PIN_D=1;PIN_E=1;PIN_F=0;PIN_G=1;
+1376   2          TH0=0XFF;TL0=0X2E;        //4-420
+1377   2          break;  
+1378   2          case 25:  //"ÏÂ-" 1 
+1379   2          PIN_A=0;PIN_B=0;PIN_C=0;PIN_D=1;PIN_E=0;PIN_F=0;PIN_G=0;
+1380   2          TH0=0XFF;TL0=0X88;        //1-240
+1381   2          break;    
+1382   2          case 26:  //"µã" 1 
+1383   2          PIN_A=0;PIN_B=0;PIN_C=0;PIN_D=0;PIN_E=0;PIN_F=0;PIN_G=0;PIN_Dp=1;
+1384   2          TH0=0XFF;TL0=0X88;        //1-240
+1385   2          break;      
+1386   2          default:  //" "0
+1387   2          PIN_A=0;PIN_B=0;PIN_C=0;PIN_D=0;PIN_E=0;PIN_F=0;PIN_G=0;
+1388   2          TH0=0XFF;TL0=0X88;        //1-240
+1389   2          break;
+1390   2        }
+1391   1      }
+1392          /*
+1393          **********************************************************
+1394          *º¯ Êý Ãû£ºadc_isr
+1395          *¹¦ÄÜÃèÊö£ºADC²ÉÑù½áÊøÖÐ¶Ï·þÎñº¯Êý
+1396          *Êä    Èë£ºÎÞ
+1397          *Êä    ³ö£ºÎÞ
+1398          **********************************************************
+1399          */
+1400          void adc_isr() interrupt 13 
+1401          {
+1402   1        #define SAMPLING    63        //²ÉÑù´ÎÊý(¾²Ì¬±äÁ¿)
+1403   1        static unsigned char count1,count2;   //ÓÃÓÚë²»¡º¸¶Ï»¡¼ÆÊý
+1404   1        static unsigned char Pointer=0;
+1405   1        static unsigned long Data_sum=0x0000;
+1406   1        unsigned int Temp;
+1407   1        static unsigned char x; 
+1408   1        if(ADIF)ADIF=0;     //Çå³ý±êÖ¾Î»
+1409   1      
+1410   1        Temp=ADRH;
+1411   1        Temp=Temp <<8;
+1412   1        Temp=Temp | ADRL;
+1413   1        Data_sum += Temp;       //Data_sum=Data_sum + Temp;
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 24  
+
+1414   1      
+1415   1        if(Pointer++ >= SAMPLING)       //Èç¹ûÀÛ¼Æ´ÎÊýµ½¹æ¶¨Öµ
+1416   1        {
+1417   2          Temp=ADCON & 0xF0;
+1418   2          ADCON &= 0x0F;      //Çå³ýÍ¨µÀ
+1419   2          
+1420   2          switch(Temp)      //²éÑ¯Ö®Ç°Í¨µÀºÅ
+1421   2          {
+1422   3            case 0xB0:      //ADC11,ADC-V
+1423   3            Voltage=(Data_sum >>6);     //ÔÙ³ý100µÃµ½Ö±½Ó¿ÉÓÃÓÚÏÔÊ¾µÄ2Î»µçÑ¹
+1424   3            if(x==0){ADCON |= 0x30;x=1;}  //ÉèÖÃÏÂÒ»¸öÍ¨µÀ
+1425   3            else if(x==1){ADCON |= 0x60;x=2;} //ÉèÖÃÏÂÒ»¸öÍ¨µÀ
+1426   3            else if(x==2){ADCON |= 0xC0;x=0;} //ÉèÖÃÏÂÒ»¸öÍ¨µÀ
+1427   3            
+1428   3            switch(State)   ///////////////////////×´Ì¬»ú(¸ßËÙ²¿·Ö)
+1429   3            { 
+1430   4              case 6:   //T1
+1431   4              Q1B=0;
+1432   4              _Current=SCRAPE;          //Éè¶¨¸ø¶¨Îª¹Î²ÁµçÁ÷
+1433   4              _ArcSet=0;
+1434   4              _Thrust=0;
+1435   4              if(Voltage<U08V)          //·¢ÏÖµçÑ¹µøÂä Á¢¼´¿ª²¨½øÈë¹Î²ÁÆð»¡Á÷³Ì 
+1436   4              {
+1437   5                Sticking=0;
+1438   5                Time=3;             //µÈ´ýÒ»ÏÂÔÙ½ø¹¤×÷×´Ì¬
+1439   5                State++;
+1440   5              }
+1441   4              if((Standby==0)&&(GUARD2EN==1)) {Standby=STANDBY;}  //Èç¹û¼¤»îÐÝÃß,ÇÒÎ´Éè¶¨µÈ´ýÊ±¼ä ÔòÉè¶¨ÐÝÃßÊ±¼ä
+1442   4              else if((Standby==1)&&(GUARD2EN==1)){State=30;}   //Èç¹ûÐÝÃß¼ÆÊ±³¬Ê±,´¥·¢ÐÝÃß 
+1443   4              if(!TigEN)State=1;  //ÍË³öTIGÄ£Ê½
+1444   4              break;
+1445   4              
+1446   4              case 7:   //T2
+1447   4              _Current=SCRAPE;          //Éè¶¨¸ø¶¨Îª¹Î²ÁµçÁ÷
+1448   4              if(Voltage>U08V)
+1449   4              {
+1450   5                if(Time==0)
+1451   5                {
+1452   6                  _Current=ARCING;          //Éè¶¨¸ø¶¨ÎªTIGÆð»¡µçÁ÷ 
+1453   6                  State++;
+1454   6                  Time=300;
+1455   6                }
+1456   5              }
+1457   4              else
+1458   4              {
+1459   5                if(Sticking==0)Sticking=TIME4;    //Èç¹ûÎ´ÉèÕ³»¡µÈ´ýÊ±¼ä ÔòÉèÊ±¼ä
+1460   5                else if(Sticking==1)State=50;   //Èç¹ûÊ±¼ä³¬Ê±´¥·¢Õ³»¡Ä£Ê½
+1461   5              }
+1462   4              break;
+1463   4              
+1464   4              case 8:   //T3
+1465   4              _Current=ARCING;          //Éè¶¨¸ø¶¨ÎªTIGÆð»¡µçÁ÷ 
+1466   4              Sticking=0;
+1467   4              if(Time==0)
+1468   4              {
+1469   5                _Current=Current;             //Éè¶¨¸ø¶¨ÎªTIG¹¤×÷µçÁ÷
+1470   5                State++;        
+1471   5                count1=0;
+1472   5                count2=0;
+1473   5              }
+1474   4              else if((Voltage<U08V)||(Voltage>U25V))State=6;
+1475   4              break;
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 25  
+
+1476   4                      
+1477   4              case 9:   //T4ÎÈ¶¨ÉÕ»¡Ä£Ê½
+1478   4              Q1B=0;
+1479   4              _Current=Current;             //Éè¶¨¸ø¶¨ÎªTIG¹¤×÷µçÁ÷
+1480   4              if(Voltage<U05V)
+1481   4              {
+1482   5                if(Sticking==0)Sticking=TIME4;    //Èç¹ûÎ´ÉèÕ³»¡µÈ´ýÊ±¼ä ÔòÉèÊ±¼ä
+1483   5                else if(Sticking==1)State=50;   //Èç¹ûÊ±¼ä³¬Ê±´¥·¢Õ³»¡Ä£Ê½
+1484   5              }
+1485   4              else 
+1486   4              {
+1487   5                if(Voltage>U25V){++count1;}else{Sticking=0;count1=0;}   //Èç¹ûÎÈ»¡ºóµçÑ¹Òì³£(Ãð»¡)(¿ÕÔØ)
+1488   5                if(Voltage<U08V){++count2;}else{Sticking=0;count2=0;}
+1489   5                if((count1>3)||(count2>3))State=6;
+1490   5              }
+1491   4              if(StartingUp==0){kaiji++;StartingUp=1;TimeSave=255;} //ÅäºÏ³õÊ¼ÖµÔö¼Ó¿ª»úÊý
+1492   4              Standby=0;            //¹¤×÷ÖÐ¸´Î»ÐÝÃßÑÓÊ±
+1493   4              break;
+1494   4              
+1495   4              case 1:   ////×Ô¼ìÍê³É
+1496   4              PWMD0 = 255;
+1497   4              Standby=0;
+1498   4              Sticking=0;
+1499   4              if(TigEN)State=6;
+1500   4              else State=2;
+1501   4              break;
+1502   4              
+1503   4              case 2:   ////VRDÄ£Ê½/ÉÏµç»º³åÄ£Ê½(È¥ÐÝÃß/È¥¹¤×÷Ç°/È¥¹Ø»ú)  
+1504   4              Q1B=1;                //·â²¨
+1505   4              _Current=Current;
+1506   4              if((VrdEN==0)||(Voltage<U13V))    //Èç¹û¹Ø±ÕVRD¹¦ÄÜ»ò·¢ÏÖµçÑ¹µøÂä Á¢¼´¿ª²¨½øÈëState=3 
+1507   4              {
+1508   5                Q1B=0;
+1509   5                Arcing=TIME1;         //¿ÕÔØÉèÖÃÈÈÆð»¡ÑÓÊ±
+1510   5                _ArcSet=ArcSet;         //µþ¼ÓÈÈÆð»¡
+1511   5                Time=75;            //µÈ´ýÒ»ÏÂÔÙ½ø¹¤×÷×´Ì¬
+1512   5                VrdTime=0;            //¸´Î»VRDÑÓÊ±
+1513   5                Sticking=0;           //¸´Î»Õ³»¡ÑÓÊ±
+1514   5                State++;
+1515   5              }
+1516   4              if((Standby==0)&&(GUARD2EN==1))Standby=STANDBY;     //°´ÅäÖÃÒªÇó¼¤»îÐÝÃß,ÇÒÎ´Éè¶¨µÈ´ýÊ±¼ä ÔòÉè¶¨ÐÝÃßÊ±¼ä
+1517   4              else if((Standby==1)&&(GUARD2EN==1))State=30;     //Èç¹ûÐÝÃß¶¨³¬Ê±,½øÈëstate=30 ÐÝÃßÄ£Ê½
+1518   4              if(TigEN)State=1;                   //Èç¹ûTIG¿ªÆô
+1519   4              else if(OFF_ON==0)State=31;               //MMAÄ£Ê½³¤°´¹¦ÄÜ¼üÊ±´¥·¢¹Ø»ú
+1520   4              break;
+1521   4          
+1522   4              case 3:   ////¹¤×÷Ç°»º³åÄ£Ê½ VRDÄ£Ê½ÍË³öºó  ·ÀÖ¹µçÑ¹½¨Á¢ÆÚ½øÈë´íÎóÄ£Ê½
+1523   4              if(Time==0)State++;
+1524   4              break;
+1525   4              
+1526   4              case 4:   ////Æð»¡¹¤×÷Ä£Ê½
+1527   4              Q1B=0;                //¿ª²¨
+1528   4              _Current=Current;
+1529   4              if(Arcing==0){_ArcSet=0;Arcing=0;}  //Èç¹ûÈÈÆð»¡Ê±³¬Ê±,³·ÏúÈÈÆð»¡Öµ
+1530   4              if(Voltage>U38V)          //Èç¹û¿ª²¨ºóµçÑ¹½Ó½ü¿ÕÔØ(Ãð»¡)(¿ÕÔØ)
+1531   4              {
+1532   5                Arcing=TIME1;         //¿ÕÔØÉèÖÃÈÈÆð»¡ÑÓÊ±
+1533   5                _ArcSet=ArcSet;         //µþ¼ÓÈÈÆð»¡
+1534   5                _Thrust=0;            //³·ÏúÍÆÁ¦Öµ
+1535   5                Sticking=0;           //¿ÕÔØ¸´Î»Õ³»¡ÑÓÊ±
+1536   5                if((VrdTime==0)&&(VrdEN==1)){VrdTime=TIME3;}    //Èç¹û¼¤»îVRD,ÇÒÎ´Éè¶¨Àä¾²Ê±¼ä ÔòÉè¶¨VRDÀä¾²Ê±¼ä
+1537   5                else if((VrdTime==1)&&(VrdEN==1)){State=2;}     //Èç¹ûÀä¾²Ê±¼ä³¬Ê±,´¥·¢VRD
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 26  
+
+1538   5                if((Standby==0)&&(GUARD2EN==1)) {Standby=STANDBY;}  //Èç¹û¼¤»îÐÝÃß,ÇÒÎ´Éè¶¨µÈ´ýÊ±¼ä ÔòÉè¶¨ÐÝÃßÊ±¼ä
+1539   5                else if((Standby==1)&&(GUARD2EN==1)){State=30;}   //Èç¹ûÐÝÃß¼ÆÊ±³¬Ê±,´¥·¢ÐÝÃß 
+1540   5                if(TigEN)State=1;                 //Èç¹ûTIG¿ªÆô
+1541   5                else if(OFF_ON==0)State=31;             //MMAÄ£Ê½³¤°´¹¦ÄÜ¼üÊ±´¥·¢¹Ø»ú 
+1542   5              }
+1543   4              else if(Voltage<U05V)       //Èç¹û½Ó½ü¶ÌÂ·(Õ³»¡)
+1544   4              {
+1545   5                if(Sticking==0)Sticking=TIME2;  //Èç¹ûÎ´ÉèÕ³»¡µÈ´ýÊ±¼ä ÔòÉèÊ±¼ä
+1546   5                if(Sticking==1)State=50;    //Èç¹ûÊ±¼ä³¬Ê±´¥·¢Õ³»¡Ä£Ê½
+1547   5                VrdTime=0;            //·¢Éúð¤»¡ ¸´Î»DRVÑÓÊ±
+1548   5                Standby=0;            //·¢Éúð¤»¡ ¸´Î»ÐÝÃßÑÓÊ±
+1549   5              }
+1550   4              else if(Voltage<(U14V))   //µçÑ¹Ì«µÍ(ÐèÒªÍÆÁ¦)
+1551   4              {
+1552   5                _Thrust=Thrust;         //µþ¼ÓÉè¶¨ÍÆÁ¦Öµ
+1553   5                Sticking=0;           //¸´Î»Õ³»¡ÑÓÊ±
+1554   5                VrdTime=0;            //¸´Î»DRVÑÓÊ±
+1555   5                Standby=0;            //¸´Î»ÐÝÃßÑÓÊ±
+1556   5              }
+1557   4              else if(Voltage>(U20V))   //µçÑ¹»ØÉý(³·ÏúÍÆÁ¦)  
+1558   4              {
+1559   5                _Thrust=0;            //³·ÏúÍÆÁ¦Öµ
+1560   5                Sticking=0;           //¸´Î»Õ³»¡ÑÓÊ±
+1561   5                VrdTime=0;            //¸´Î»DRVÑÓÊ±
+1562   5                Standby=0;            //¸´Î»ÐÝÃßÑÓÊ±
+1563   5              }   
+1564   4              else              //Õý³£È¼»¡
+1565   4              {
+1566   5                if(StartingUp==0){kaiji++;StartingUp=1;TimeSave=255;} //ÅäºÏ³õÊ¼ÖµÔö¼Ó¿ª»úÊý
+1567   5                Sticking=0;           //¸´Î»Õ³»¡ÑÓÊ±
+1568   5                VrdTime=0;            //¸´Î»DRVÑÓÊ±
+1569   5                Standby=0;            //¸´Î»ÐÝÃßÑÓÊ±
+1570   5              }
+1571   4              break;  
+1572   4            }     
+1573   3            break;
+1574   3      
+1575   3            case 0x30:      //ADC3,ADC-A
+1576   3            Imean=(Data_sum >>6);
+1577   3            if(Imean>AC220V){Change=1;}
+1578   3            if(Imean<AC110V){Change=0;}
+1579   3            ADCON |= 0xB0;    //ÉèÖÃÏÂÒ»¸öÍ¨µÀµçÑ¹
+1580   3            break;
+1581   3              
+1582   3            case 0x60:      //ADC6,ADC-P
+1583   3            Power=(Data_sum >>10);  //Áô8Î»(255) »ñµÃ3Î»µçÑ¹Öµ ÔÙ³ý10µÃµ½Ö±½Ó¿ÉÓÃÓÚÏÔÊ¾µÄ2Î»µçÑ¹
+1584   3            ADCON |= 0xB0;      //ÉèÖÃÏÂÒ»¸öÍ¨µÀ
+1585   3            break;
+1586   3      
+1587   3            case 0xC0:      //ADC12,ADC-T
+1588   3            default:
+1589   3            if(Data_sum>THERMOC_SNAP){TEMPE=188;}     //ÎÂ¶È´«¸ÐÆ÷¿ªÂ·»òÐ¡ÓÚ-18¡æ ±ê¶¨Î»999 MIN:235339/-10¡æ/3.677
+1590   3            else if(Data_sum>200000){TEMPE=0;}        //-1¡æ<-->-18¡æ       ±ê¶¨Îª0
+1591   3            else if(Data_sum<THERMOC_DIRE){TEMPE=187;}    //ÎÂ¶È´«¸ÐÆ÷¶ÌÂ·»ò´óÓÚ103¡æ   ±ê¶¨Î»998
+1592   3            else{TEMPE=(200000-Data_sum)>>10;}        //0¡æ<-->103¡æ
+1593   3            ADCON |= 0xB0;    //ÉèÖÃÏÂÒ»¸öÍ¨µÀ
+1594   3            break;
+1595   3          }
+1596   2          Pointer=0;
+1597   2          Data_sum=0x0000;  
+1598   2        }
+1599   1        ADGO=1;   //ADC¿ªÊ¼
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 27  
+
+1600   1        ADEN=1; 
+1601   1        ADFM=1;   //¸ß4Î»µÍ8Î»ADFM
+1602   1      }
+1603          /*
+1604          **********************************************************
+1605          *º¯ Êý Ãû£ºexint_isr
+1606          *¹¦ÄÜÃèÊö£ºÍâ²¿ÖÐ¶Ï·þÎñº¯Êý
+1607          *Êä    Èë£ºÎÞ
+1608          *Êä    ³ö£ºÎÞ
+1609          **********************************************************
+1610          */
+1611          void int1_isr() interrupt 15
+1612          {
+1613   1        INTCON1 &= 0XFE;
+1614   1        INTCON1 &= 0XFE;  //±êÖ¾Ë«»º³åÉè¼Æ£¬½¨ÒéÇåÁ½´Î
+1615   1        if(Transient) //µÚÒ»´Î±£³ÖÔ­ÏÈÖµ  
+1616   1        {
+1617   2          if((K_B==1)&&(K_A==0))    //±àÂëÆ÷·´×ª
+1618   2          {
+1619   3            if(KeySpeed)//¿ì
+1620   3            {
+1621   4              switch(SetState)
+1622   4              {
+1623   5                case 0:   //µçÁ÷ÖµÉè¶¨
+1624   5                default:
+1625   5                if(Change)//220VÄ£Ê½  
+1626   5                {
+1627   6                  if(Current<(MAXVALUE220V-WIDTHKEY))Current+=WIDTHKEY;
+1628   6                  else if(Current<MAXVALUE220V)Current++;
+1629   6                }
+1630   5                else
+1631   5                {
+1632   6                  if(Current<(MAXVALUE110V-WIDTHKEY))Current+=WIDTHKEY;
+1633   6                  else if(Current<MAXVALUE110V)Current++;
+1634   6                }
+1635   5                break;
+1636   5                case 1:   //ÈÈÆð»¡ÖµÉè¶¨
+1637   5                //if(ArcSet<MAXHOT)ArcSet++;    //
+1638   5                if(ArcSet<(MAXHOT-WIDTHKEY))ArcSet+=WIDTHKEY;
+1639   5                else if(ArcSet<MAXHOT)ArcSet++;       
+1640   5                break;
+1641   5                case 2:   //ÍÆÁ¦ÖµÉè¶¨
+1642   5                //if(Thrust<MAXFOC)Thrust++;    //
+1643   5                if(Thrust<(MAXFOC-WIDTHKEY))Thrust+=WIDTHKEY;
+1644   5                else if(Thrust<MAXFOC)Thrust++;
+1645   5                break;        
+1646   5              }
+1647   4            }
+1648   3            else  //Âý
+1649   3            {
+1650   4              switch(SetState)
+1651   4              {
+1652   5                case 0:   //µçÁ÷ÖµÉè¶¨
+1653   5                default:
+1654   5                if(Change){if(Current<(MAXVALUE220V))Current++;}  //220VÄ£Ê½  
+1655   5                else {if(Current<(MAXVALUE110V))Current++;}
+1656   5                break;
+1657   5                case 1:   //ÈÈÆð»¡ÖµÉè¶¨
+1658   5                if(ArcSet<99)ArcSet++;
+1659   5                break;
+1660   5                case 2:   //ÍÆÁ¦ÖµÉè¶¨
+1661   5                if(Thrust<99)Thrust++;
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 28  
+
+1662   5                break;
+1663   5                case 3:   //·ÀÂ©µç¹¦ÄÜÉè¶¨
+1664   5                if(VRDNO==0)VrdEN=!VrdEN;
+1665   5                break;          
+1666   5              }       
+1667   4            }
+1668   3          }
+1669   2          else if((K_B==0)&&(K_A==0))//±àÂëÆ÷Õý×ª
+1670   2          {
+1671   3            if(KeySpeed)//¿ì
+1672   3            {   
+1673   4              switch(SetState)
+1674   4              {
+1675   5                case 0:   //µçÁ÷ÖµÉè¶¨
+1676   5                default:
+1677   5                if(Current>(MINVALUE+WIDTHKEY))Current-=WIDTHKEY;
+1678   5                else if(Current>MINVALUE)Current--;
+1679   5                break;
+1680   5                case 1:   //ÈÈÆð»¡ÖµÉè¶¨
+1681   5                //if(ArcSet)ArcSet--;         //
+1682   5                if(ArcSet>(WIDTHKEY))ArcSet-=WIDTHKEY;
+1683   5                else if(ArcSet)ArcSet--;
+1684   5                break;
+1685   5                case 2:   //ÍÆÁ¦ÖµÉè¶¨
+1686   5                //if(Thrust)Thrust--;         //
+1687   5                if(Thrust>(WIDTHKEY))Thrust-=WIDTHKEY;
+1688   5                else if(Thrust)Thrust--;        
+1689   5                break;        
+1690   5              } 
+1691   4            }
+1692   3            else  //Âý
+1693   3            {
+1694   4              switch(SetState)
+1695   4              {
+1696   5                case 0:   //µçÁ÷ÖµÉè¶¨
+1697   5                default:
+1698   5                if(Current>MINVALUE)Current--;
+1699   5                break;
+1700   5                case 1:   //ÈÈÆð»¡ÖµÉè¶¨
+1701   5                if(ArcSet)ArcSet--;
+1702   5                break;
+1703   5                case 2:   //ÍÆÁ¦ÖµÉè¶¨
+1704   5                if(Thrust)Thrust--;
+1705   5                break;  
+1706   5                case 3:   //·ÀÂ©µç¹¦ÄÜÉè¶¨
+1707   5                if(VRDNO==0)VrdEN=!VrdEN;
+1708   5                break;        
+1709   5              }       
+1710   4            }
+1711   3          }
+1712   2        }
+1713   1        KeySpeed = QUICKKEY;      //ÉèÖÃËÙ¶È¼ÆÊ±Æ÷ Èç¹û¹éÁãËµÃ÷Ðý×ªºÜÂý 
+1714   1        Transient = 800;        //±àÂëÆ÷´¥·¢ÏÔÊ¾±£³Ö
+1715   1        TimeSave=5000;
+1716   1        HoldState=5000;         //ÉèÖÃ½çÃæ»ØÌøÊ±¼ä
+1717   1        Standby=0;            //ÍË³öÐÝÃß  
+1718   1      }
+1719          /*
+1720          **********************************************************
+1721          *º¯ Êý Ãû£ºt0_isr
+1722          *¹¦ÄÜÃèÊö£ºT0ÖÐ¶Ï·þÎñº¯Êý ÖÐ¶ÏÊ±¼äÈ¡¾öÓÚÏÔÊ¾¶ÎÊý
+1723          *Êä    Èë£ºÎÞ
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 29  
+
+1724          *Êä    ³ö£ºÎÞ
+1725          **********************************************************
+1726          */
+1727          void t0_isr() interrupt 1
+1728          {
+1729   1        TR0=0;      //ÅäÖÃ¼ÆÊýÖµÇ°Í£Ö¹¼ÆÊý
+1730   1        RefreshDisplay();
+1731   1        TR0=1;
+1732   1      }
+1733          /*
+1734          **********************************************************
+1735          *º¯ Êý Ãû£ºt1_isr
+1736          *¹¦ÄÜÃèÊö£ºT1ÖÐ¶Ï·þÎñº¯Êý
+1737          *Êä    Èë£ºÎÞ
+1738          *Êä    ³ö£ºÎÞ
+1739          **********************************************************
+1740          */
+1741          void t1_isr() interrupt 3
+1742          {
+1743   1        static unsigned int  Second;
+1744   1        TR1=0;                  //ÅäÖÃ¼ÆÊýÖµÇ°Í£Ö¹¼ÆÊý
+1745   1      
+1746   1        //Key_A=(Key_A <<1) | K3;
+1747   1        //Key_S=(Key_S <<1) | K1;
+1748   1        Key_F=(Key_F <<1) | K2; 
+1749   1        if(KeySpeed)KeySpeed--;
+1750   1      
+1751   1        if(State<20){Operation();}
+1752   1        if(Second)Second--;       //Ãë¼ÆÊ±  1000´ÎÖÐ¶Ï
+1753   1        else 
+1754   1        {
+1755   2          if(Standby>1)Standby--;   //ÐÝÃßÊ±¼äµ¹¼ÆÊ±µ½1Ê±Í£Ö¹
+1756   2          Second=1000;
+1757   2        }
+1758   1        
+1759   1        if(Time){Time--;}
+1760   1        if(Arcing){Arcing--;}
+1761   1        if(TimeON){TimeON--;}     //¹Ø»úÀä¾²
+1762   1        if(VrdTime>1){VrdTime--;}   //VRDÀä¾²Ê±¼ä 0,¸´Î»ÑÓÊ±  1,VRD³¬Ê±
+1763   1        if(Sticking>1){Sticking--;}   //Õ³»¡Àä¾²    0,¸´Î»ÑÓÊ±  1,ÒÑÕ³»¡  >1,Õ³»¡Àä¾²ÖÐ
+1764   1        if(TimeSave>1){TimeSave--;}
+1765   1        if(FlaTime){FlaTime--;}else{FlaTime=500;}
+1766   1        TH1=0XFE;
+1767   1        TL1=0X0C;           //500 1mS
+1768   1        TR1=1;
+1769   1      }
+1770          /*
+1771          **********************************************************
+1772          *º¯ Êý Ãû£ºlvd_isr
+1773          *¹¦ÄÜÃèÊö£ºLVDÖÐ¶Ï·þÎñº¯Êý
+1774          *Êä    Èë£ºÎÞ
+1775          *Êä    ³ö£ºÎÞ
+1776          **********************************************************
+1777          */
+1778          void lvd_isr() interrupt 9
+1779          {
+1780   1        A_C1=1;
+1781   1        A_C2=1;
+1782   1        A_C3=1;
+1783   1      }
+1784          /*
+1785          **********************************************************
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 30  
+
+1786          *º¯ Êý Ãû£ºmain
+1787          *¹¦ÄÜÃèÊö£ºÖ÷³ÌÐòÈë¿Ú
+1788          *Êä    Èë£ºÎÞ
+1789          *Êä    ³ö£ºÎÞ
+1790          **********************************************************
+1791          */
+1792          void main()
+1793          {
+1794   1        IOMUXC0 = 0x00;           //RSTCFG = 0;
+1795   1        SPKEY = 0X36;
+1796   1        //CKDS |= 0X01;           //mclk = 4mhz
+1797   1        CKDS |= 0X02;           //mclk = 8mhz
+1798   1        EA=0;               //ÏµÍ³³õÊ¼»¯Ç°¹Ø×ÜÖÐ¶Ï
+1799   1      
+1800   1        io_init();              //
+1801   1        t0_init();              //
+1802   1        adc_init();
+1803   1        pwm_init();
+1804   1        exint_init();
+1805   1        bor_lvd_init();
+1806   1        
+1807   1        EEADR = 11;       //¶ÁÈ¡¿ª»ú¸ßµØÖ·
+1808   1        EECON = 0X80;     //EEPROM²Ù×÷Ê¹ÄÜ
+1809   1        EECMD = 0X01;     //×Ö½Ú¶Á²Ù×÷
+1810   1        Temp6 = EEDAT;
+1811   1        Temp6 = Temp6<<8;
+1812   1        EEADR = 10;       //¶ÁÈ¡¿ª»úµÍµØÖ·
+1813   1        EECON = 0X80;     //EEPROM²Ù×÷Ê¹ÄÜ
+1814   1        EECMD = 0X01;     //×Ö½Ú¶Á²Ù×÷
+1815   1        Temp6 = Temp6 | EEDAT;  
+1816   1        
+1817   1        EEADR = 9;        //¶ÁÈ¡TIG
+1818   1        EECON = 0X80;     //EEPROM²Ù×÷Ê¹ÄÜ
+1819   1        EECMD = 0X01;     //×Ö½Ú¶Á²Ù×÷
+1820   1        Temp5 = EEDAT;  
+1821   1      
+1822   1        EEADR = 8;        //¶ÁÈ¡VRD
+1823   1        EECON = 0X80;     //EEPROM²Ù×÷Ê¹ÄÜ
+1824   1        EECMD = 0X01;     //×Ö½Ú¶Á²Ù×÷
+1825   1        Temp4 = EEDAT;
+1826   1      
+1827   1        EEADR = 7;        //¶ÁÈ¡ÈÈÆð»¡¸ßµØÖ·
+1828   1        EECON = 0X80;     //EEPROM²Ù×÷Ê¹ÄÜ
+1829   1        EECMD = 0X01;     //×Ö½Ú¶Á²Ù×÷
+1830   1        Temp3 = EEDAT;
+1831   1        Temp3 = Temp3<<8;
+1832   1        EEADR = 6;        //¶ÁÈ¡ÈÈÆð»¡µÍµØÖ·
+1833   1        EECON = 0X80;     //EEPROM²Ù×÷Ê¹ÄÜ
+1834   1        EECMD = 0X01;     //×Ö½Ú¶Á²Ù×÷
+1835   1        Temp3 = Temp3 | EEDAT;
+1836   1      
+1837   1        EEADR = 5;        //¶ÁÈ¡ÍÆÁ¦¸ßµØÖ·
+1838   1        EECON = 0X80;     //EEPROM²Ù×÷Ê¹ÄÜ
+1839   1        EECMD = 0X01;     //×Ö½Ú¶Á²Ù×÷
+1840   1        Temp2 = EEDAT;
+1841   1        Temp2 = Temp2<<8;
+1842   1        EEADR = 4;        //¶ÁÈ¡ÍÆÁ¦µÍµØÖ·
+1843   1        EECON = 0X80;     //EEPROM²Ù×÷Ê¹ÄÜ
+1844   1        EECMD = 0X01;     //×Ö½Ú¶Á²Ù×÷
+1845   1        Temp2 = Temp2 | EEDAT;
+1846   1      
+1847   1        EEADR = 3;        //¶ÁÈ¡µçÁ÷¸ßµØÖ·
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 31  
+
+1848   1        EECON = 0X80;     //EEPROM²Ù×÷Ê¹ÄÜ
+1849   1        EECMD = 0X01;     //×Ö½Ú¶Á²Ù×÷
+1850   1        Temp1 = EEDAT;
+1851   1        Temp1 = Temp1<<8;
+1852   1        EEADR = 2;        //¶ÁÈ¡µçÁ÷µÍµØÖ·
+1853   1        EECON = 0X80;     //EEPROM²Ù×÷Ê¹ÄÜ
+1854   1        EECMD = 0X01;     //×Ö½Ú¶Á²Ù×÷
+1855   1        Temp1 = Temp1 | EEDAT;
+1856   1      
+1857   1        if(Change)//220VÄ£Ê½
+1858   1        {
+1859   2          if((Temp1 > MAXVALUE220V)||(Temp1 < MINVALUE)){Current = MINVALUE;}//²ÎÊýÒì³£Ê¹ÓÃ×îÐ¡µçÁ÷
+1860   2          else{Current = Temp1;}    //¼ÓÔØÖ÷µçÁ÷
+1861   2        }
+1862   1        else
+1863   1        {
+1864   2          if((Temp1 > MAXVALUE110V)||(Temp1 < MINVALUE)){Current = MINVALUE;}//²ÎÊýÒì³£Ê¹ÓÃ×îÐ¡µçÁ÷
+1865   2          else{Current = Temp1;}    //¼ÓÔØÖ÷µçÁ÷    
+1866   2        }
+1867   1        if(Temp2 > MAXFOC){Thrust = 0;}
+1868   1        else Thrust = Temp2;    //¼ÓÔØÍÆÁ¦
+1869   1        if(Temp3 > MAXHOT){ArcSet = 0;}
+1870   1        else{ArcSet = Temp3;}   //¼ÓÔØÈÈÆð»¡
+1871   1        if(Temp4){ VrdEN=1;Temp4=1;}
+1872   1        else{VrdEN=0;}        //¼ÓÔØ·ÀÂ©µç¹¦ÄÜ
+1873   1        if(VRDNO==1)VrdEN=1;          //VRD¹¦ÄÜÇ¿ÐÐ´ò¿ª
+1874   1        if((VRDNO==2)||(VRDNO==3))VrdEN=0;    //VRD¹¦ÄÜÇ¿ÐÐ¹Ø±Õ
+1875   1        #if (TIGNO==1)
+1876   1          if(Temp5){TigEN=1;Temp5=1;}else{TigEN=0;}   //¼ÓÔØTIG¹¦ÄÜ
+1877   1        #else 
+                  TigEN=0;          //MMAÄ£Ê½
+                #endif
+1880   1      
+1881   1        kaiji=Temp6;
+1882   1        
+1883   1        OFF_ON=1;
+1884   1        State=20;
+1885   1        Standby=0;
+1886   1        VrdTime=0;
+1887   1        Arcing=0;
+1888   1        Sticking=0; 
+1889   1        
+1890   1        while(1)
+1891   1        {
+1892   2          EA=1;
+1893   2          function();
+1894   2          if(TimeSave==1)//Êý¾Ý·¢Éú±ä»¯1Sºó±£´æ²ÎÊý
+1895   2          {
+1896   3            TimeSave=0;
+1897   3            if(Current != Temp1)
+1898   3            {
+1899   4              Temp1 = Current;
+1900   4              EEADR = 2;          //Ð´µÍÎ»µØÖ·
+1901   4              EEDAT = (unsigned char)Temp1;
+1902   4              EECON = 0X80;       //EEPROM²Ù×÷Ê¹ÄÜ
+1903   4              EECMD = 0X02;       //×Ö½ÚÐ´²Ù×÷
+1904   4              Temp1 = Temp1 >>8;
+1905   4              EEADR = 3;          //Ð´¸ßÎ»µØÖ·
+1906   4              EEDAT = (unsigned char)Temp1;
+1907   4              EECON = 0X80;       //EEPROM²Ù×÷Ê¹ÄÜ
+1908   4              EECMD = 0X02;       //×Ö½ÚÐ´²Ù×÷
+1909   4            }
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 32  
+
+1910   3            if(Thrust != Temp2)
+1911   3            {
+1912   4              Temp2 = Thrust;
+1913   4              EEADR = 4;          //Ð´µÍÎ»µØÖ·
+1914   4              EEDAT = (unsigned char)Temp2;
+1915   4              EECON = 0X80;       //EEPROM²Ù×÷Ê¹ÄÜ
+1916   4              EECMD = 0X02;       //×Ö½ÚÐ´²Ù×÷
+1917   4              Temp2 = Temp2 >>8;
+1918   4              EEADR = 5;          //Ð´µÍÎ»µØÖ·
+1919   4              EEDAT = (unsigned char)Temp2;
+1920   4              EECON = 0X80;       //EEPROM²Ù×÷Ê¹ÄÜ
+1921   4              EECMD = 0X02;       //×Ö½ÚÐ´²Ù×÷        
+1922   4            }
+1923   3            if(ArcSet != Temp3)
+1924   3            {
+1925   4              Temp3 = ArcSet;
+1926   4              EEADR = 6;          //Ð´µÍÎ»µØÖ·
+1927   4              EEDAT = (unsigned char)Temp3;
+1928   4              EECON = 0X80;       //EEPROM²Ù×÷Ê¹ÄÜ
+1929   4              EECMD = 0X02;       //×Ö½ÚÐ´²Ù×÷
+1930   4              Temp3 = Temp3 >>8;
+1931   4              EEADR = 7;          //Ð´µÍÎ»µØÖ·
+1932   4              EEDAT = (unsigned char)Temp3;
+1933   4              EECON = 0X80;       //EEPROM²Ù×÷Ê¹ÄÜ
+1934   4              EECMD = 0X02;       //×Ö½ÚÐ´²Ù×÷        
+1935   4            }
+1936   3            if(VrdEN != Temp4)
+1937   3            {
+1938   4              Temp4 = VrdEN;
+1939   4              EEADR = 8;          //Ð´µÍÎ»µØÖ·
+1940   4              EEDAT = (unsigned char)Temp4;
+1941   4              EECON = 0X80;       //EEPROM²Ù×÷Ê¹ÄÜ
+1942   4              EECMD = 0X02;       //×Ö½ÚÐ´²Ù×÷        
+1943   4            }
+1944   3            if(TigEN != Temp5)
+1945   3            {
+1946   4              Temp5 = TigEN;
+1947   4              EEADR = 9;          //Ð´µÍÎ»µØÖ·
+1948   4              EEDAT = (unsigned char)Temp5;
+1949   4              EECON = 0X80;       //EEPROM²Ù×÷Ê¹ÄÜ
+1950   4              EECMD = 0X02;       //×Ö½ÚÐ´²Ù×÷        
+1951   4            } 
+1952   3            if(kaiji != Temp6)
+1953   3            {
+1954   4              Temp6 = kaiji;
+1955   4              EEADR = 10;         //Ð´µÍÎ»µØÖ·
+1956   4              EEDAT = (unsigned char)Temp6;
+1957   4              EECON = 0X80;       //EEPROM²Ù×÷Ê¹ÄÜ
+1958   4              EECMD = 0X02;       //×Ö½ÚÐ´²Ù×÷
+1959   4              Temp6 = Temp6 >>8;
+1960   4              EEADR = 11;         //Ð´µÍÎ»µØÖ·
+1961   4              EEDAT = (unsigned char)Temp6;
+1962   4              EECON = 0X80;       //EEPROM²Ù×÷Ê¹ÄÜ
+1963   4              EECMD = 0X02;       //×Ö½ÚÐ´²Ù×÷        
+1964   4            }     
+1965   3          }
+1966   2        }
+1967   1      }
+1968          
+1969          ///////////////////////////////////////////////////////////////////////////////////////////////////////
+
+
+C51 COMPILER V9.59.0.0   MAIN                                                              04/10/2022 11:14:44 PAGE 33  
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =   5547    ----
+   CONSTANT SIZE    =    343    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =     81      12
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

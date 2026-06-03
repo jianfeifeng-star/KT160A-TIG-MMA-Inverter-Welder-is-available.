@@ -1,0 +1,9 @@
+"..\hex\main.obj",
+"..\hex\globals.obj",
+"..\hex\io.obj",
+"..\hex\adc.obj",
+"..\hex\display.obj",
+"..\hex\control.obj",
+"..\hex\eeprom.obj" 
+TO "..\hex\24P095_HJ_knob_V1.3" 
+PRINT("..\hex\24P095_HJ_knob_V1.m51") RAMSIZE(256) 
